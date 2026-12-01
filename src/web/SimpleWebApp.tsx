@@ -44,6 +44,10 @@ import WebAdRail, { WEB_ADS_MIN_VIEWPORT } from './WebAdRail';
 
 const WEB_NAV_TABS = ['DASHBOARD', 'STATISTICS', 'TIER_TABLE'] as const;
 const MATCHES_PER_PAGE = 20;
+/** Phone breakpoint, same as the 640px media query in playerShell.css. */
+const PHONE_LAYOUT_MAX_WIDTH = 640;
+/** Fixed height for the phone match-detail tabs so switching tabs does not jump the page. */
+const PHONE_DETAIL_HEIGHT = 'min(70dvh, 520px)';
 const noop = () => {};
 
 const FALLBACK_SEASONS: SeasonConfig[] = [
@@ -137,6 +141,8 @@ export default function SimpleWebApp() {
         typeof window !== 'undefined' ? window.innerWidth : 1680,
     );
     const isNarrowLayout = windowWidth < NARROW_LAYOUT_WIDTH;
+    /** Phones (matches the 640px breakpoint in playerShell.css). */
+    const isPhoneLayout = windowWidth <= PHONE_LAYOUT_MAX_WIDTH;
     const showSideAds = windowWidth >= WEB_ADS_MIN_VIEWPORT;
 
     const seasonGroups = useMemo(() => groupSeasons(seasons), [seasons]);
@@ -615,6 +621,7 @@ export default function SimpleWebApp() {
                                     onTogglePin={noop}
                                     onRefresh={user.uid && !isProfileLoading ? () => void handleManualRefresh() : undefined}
                                     compact={isNarrowLayout}
+                                    stacked={isPhoneLayout}
                                 />
                             )}
 
@@ -835,7 +842,25 @@ export default function SimpleWebApp() {
                                                                             minWidth: 0,
                                                                         }}
                                                                     >
-                                                                        {isNarrowLayout ? (
+                                                                        {isPhoneLayout ? (
+                                                                            /* Phone: map on top, every panel behind tabs below. */
+                                                                            <div style={{ display: 'flex', flexDirection: 'column', minWidth: 0, width: '100%' }}>
+                                                                                <div
+                                                                                    style={{
+                                                                                        position: 'relative',
+                                                                                        height: 'min(calc(100vw - 32px), 420px)',
+                                                                                        minWidth: 0,
+                                                                                        borderBottom: '1px solid var(--color-border)',
+                                                                                        overflow: 'hidden',
+                                                                                    }}
+                                                                                >
+                                                                                    {isExpanded && <MapVisualizer match={match} />}
+                                                                                </div>
+                                                                                <div style={{ height: PHONE_DETAIL_HEIGHT, minWidth: 0, overflow: 'hidden' }}>
+                                                                                    <MatchDetailTabs match={match} onUserSelect={handleSelectFromMatch} includeCombatLog />
+                                                                                </div>
+                                                                            </div>
+                                                                        ) : isNarrowLayout ? (
                                                                             /* Narrow: 2×2 (+) — Map | Combat / Loadout | Stats */
                                                                             <div
                                                                                 style={{

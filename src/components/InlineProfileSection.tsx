@@ -41,6 +41,8 @@ interface InlineProfileSectionProps {
     showFavoritePin?: boolean;
     /** Premium: account (GEP player_stats) scopes in the stats card. */
     isPremium?: boolean;
+    /** Phone layout: profile and stats cards stack in one column, without tags or placement blocks. */
+    stacked?: boolean;
 }
 
 /** Profile : stats — stats column holds the RP chart + placement blocks. */
@@ -68,6 +70,7 @@ const InlineProfileSection: React.FC<InlineProfileSectionProps> = ({
     compact = false,
     showFavoritePin = true,
     isPremium = false,
+    stacked = false,
 }) => {
     const showSearchRow = Boolean(searchSlot) || Boolean(statusMessage);
     const modeTabsRow = showSearchRow ? 2 : 1;
@@ -78,8 +81,8 @@ const InlineProfileSection: React.FC<InlineProfileSectionProps> = ({
             <div
                 style={{
                     display: 'grid',
-                    gridTemplateColumns: PROFILE_STATS_COLUMNS,
-                    gridTemplateRows: showSearchRow
+                    gridTemplateColumns: stacked ? 'minmax(0, 1fr)' : PROFILE_STATS_COLUMNS,
+                    gridTemplateRows: stacked ? undefined : showSearchRow
                         ? (modeTabsSlot ? 'auto auto minmax(0, auto)' : 'auto minmax(0, auto)')
                         : (modeTabsSlot ? 'auto minmax(0, auto)' : 'minmax(0, auto)'),
                     columnGap: 12,
@@ -139,14 +142,15 @@ const InlineProfileSection: React.FC<InlineProfileSectionProps> = ({
                         onRefresh={onRefresh}
                         refreshCooldown={refreshCooldown}
                         showFavoritePin={showFavoritePin}
+                        hideTags={stacked}
                         isPremium={isPremium}
                     />
                 </div>
 
                 <div
                     style={{
-                        gridColumn: 2,
-                        gridRow: cardsRow,
+                        gridColumn: stacked ? 1 : 2,
+                        gridRow: stacked ? cardsRow + 1 : cardsRow,
                         borderRadius: 12,
                         border: '1px solid var(--color-border)',
                         background: 'var(--color-bg-card)',
@@ -168,6 +172,7 @@ const InlineProfileSection: React.FC<InlineProfileSectionProps> = ({
                             history={(trendHistory as unknown as MatchHistory[] | undefined) ?? history}
                             layout="inline"
                             dense={compact}
+                            hidePlacement={stacked}
                         />
                     </div>
                 </div>

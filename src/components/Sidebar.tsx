@@ -46,6 +46,8 @@ interface SidebarProps {
     dense?: boolean;
     /** Hide pin / favorite controls (web shell). */
     showFavoritePin?: boolean;
+    /** Phone layout: skip the playstyle / weapon tag badges. */
+    hideTags?: boolean;
     /** Premium: profile ↔ account record (GEP all-time / ranked season) switch. */
     isPremium?: boolean;
 }
@@ -174,6 +176,7 @@ const Sidebar: React.FC<SidebarProps> = ({
     onToggleFavorite, onTogglePin, onReturnToPinned,
     onRefresh, refreshCooldown = 0,
     showFavoritePin = true,
+    hideTags = false,
     layout = 'panel',
     dense = false,
     isPremium = false,
@@ -637,7 +640,7 @@ const Sidebar: React.FC<SidebarProps> = ({
                     </div>
                 </div>
 
-                {playerTags.length > 0 && (
+                {!hideTags && playerTags.length > 0 && (
                     <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: '6px', width: '100%' }}>
                         {playerTags.map((tag, idx) => {
                             const isWeaponGod = tag.weaponTier === 'god';

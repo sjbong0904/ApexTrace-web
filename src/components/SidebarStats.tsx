@@ -19,6 +19,8 @@ interface SidebarStatsProps {
     layout?: 'panel' | 'inline';
     /** Tighter cards for narrow side-by-side layouts */
     dense?: boolean;
+    /** Phone layout: drop the placement blocks; the summary stats sit in one row. */
+    hidePlacement?: boolean;
 }
 
 const RECENT_COUNT = 20;
@@ -307,6 +309,7 @@ const SidebarStats: React.FC<SidebarStatsProps> = ({
     history,
     layout = 'panel',
     dense = false,
+    hidePlacement = false,
 }) => {
     const { t } = useTranslation();
     const isInline = layout === 'inline';
@@ -405,13 +408,15 @@ const SidebarStats: React.FC<SidebarStatsProps> = ({
             {/* Row 3: placement blocks (cols 1–2) | summary stack (col 3). */}
             <div style={{
                 display: 'grid',
-                gridTemplateColumns: 'minmax(0, 2fr) minmax(0, 1fr)',
+                gridTemplateColumns: hidePlacement ? 'minmax(0, 1fr)' : 'minmax(0, 2fr) minmax(0, 1fr)',
                 gap,
                 flexShrink: 0,
                 minWidth: 0,
             }}>
-                <PlacementBlocks games={recentMatches} dense={dense} />
-                <div style={{ display: 'flex', flexDirection: 'column', gap: dense ? 3 : 4, minWidth: 0 }}>
+                {!hidePlacement && <PlacementBlocks games={recentMatches} dense={dense} />}
+                <div style={hidePlacement
+                    ? { display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: dense ? 3 : 4, minWidth: 0 }
+                    : { display: 'flex', flexDirection: 'column', gap: dense ? 3 : 4, minWidth: 0 }}>
                     {summary ? (
                         <>
                             <SummaryStat dense={dense} label={t('sidebarStats.avgPlacement')} value={`#${summary.avgPlacement}`} color={getAvgPlacementColor(summary.avgPlacement)} />
