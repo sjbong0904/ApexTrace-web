@@ -54,9 +54,15 @@ export const fetchUserStatsByUid = async (uid: string): Promise<RemoteUserStats 
     if (!uid) return null;
     const url = `${API_BASE_URL}/apex-stats?query=${encodeURIComponent(uid)}&type=uid&t=${Date.now()}`;
     const response = await fetch(url);
-    const json = await safeJson<{ success?: boolean; data?: RemoteUserStats }>(response);
+    const json = await safeJson<{ success?: boolean; data?: RemoteUserStats & { rank_name?: string; rank_score?: number } }>(response);
     if (!json?.success || !json.data) return null;
-    return json.data;
+    // apex-stats returns the stored profile row, so rank fields arrive in snake_case.
+    const { rank_name, rank_score, ...rest } = json.data;
+    return {
+        ...rest,
+        rankName: rest.rankName ?? rank_name,
+        rankScore: rest.rankScore ?? (rank_score != null ? Number(rank_score) : undefined),
+    };
 };
 
 export const fetchHistoryByUid = async (uid: string): Promise<Match[]> => {
