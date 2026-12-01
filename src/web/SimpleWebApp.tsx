@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { FaChartBar, FaLink, FaList, FaSync, FaThList } from 'react-icons/fa';
-import Navigation, { type NavTabId } from '../components/Navigation';
+import { FaSync } from 'react-icons/fa';
+import { LuChartLine, LuLink, LuList, LuTable } from 'react-icons/lu';
 import InlineProfileSection from '../components/InlineProfileSection';
 import MapVisualizer from '../components/MapVisualizer';
 import CombatLog from '../components/CombatLog';
@@ -12,6 +12,7 @@ import PlayerSelectionModal from '../components/PlayerSelectionModal';
 import AppSelect from '../components/AppSelect';
 import SearchBar from '../components/SearchBar';
 import HomePage from './HomePage';
+import './playerShell.css';
 import { APP_LANGUAGES } from '../constants/languages';
 import { CONTENT_MAX_WIDTH, NARROW_LAYOUT_WIDTH } from '../hooks/useWindowAutoResize';
 import { isIncompleteMatchStats } from '../utils/match';
@@ -40,7 +41,7 @@ import {
 } from '../utils/recentSearches';
 import WebAdRail, { WEB_ADS_MIN_VIEWPORT } from './WebAdRail';
 
-const WEB_NAV_TABS: NavTabId[] = ['DASHBOARD', 'STATISTICS', 'TIER_TABLE'];
+const WEB_NAV_TABS = ['DASHBOARD', 'STATISTICS', 'TIER_TABLE'] as const;
 const MATCHES_PER_PAGE = 20;
 const noop = () => {};
 
@@ -353,6 +354,16 @@ export default function SimpleWebApp() {
         }, false);
     };
 
+    const goHome = () => {
+        setUser(emptyUser(t('search.defaultName')));
+        setHistory([]);
+        setCandidates([]);
+        setStatusMessage('');
+        setExpandedMatchIds([]);
+        setMainTab('DASHBOARD');
+        window.history.replaceState(null, '', window.location.pathname + window.location.search);
+    };
+
     const showHome = !user.uid && !isProfileLoading && mainTab === 'DASHBOARD' && !parseUidFromHash();
 
     const candidateModal = candidates.length > 0 && (
@@ -417,56 +428,41 @@ export default function SimpleWebApp() {
                 }
             `}</style>
 
-            <div
-                style={{
-                    height: '35px',
-                    background: 'var(--color-bg-top-bar)',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    flexShrink: 0,
-                    userSelect: 'none',
-                }}
-            >
-                <div
-                    style={{
-                        paddingLeft: '15px',
-                        fontSize: '12px',
-                        fontWeight: 'bold',
-                        color: 'var(--color-text-muted)',
-                        letterSpacing: '1px',
-                        display: 'flex',
-                        alignItems: 'center',
-                    }}
-                >
-                    <img
-                        src="/brand/apextrace-mark-192.png"
-                        alt=""
-                        style={{ width: '18px', height: '18px', marginRight: '8px', objectFit: 'contain' }}
+            <div className="shell-bar">
+                <button type="button" className="shell-logo" onClick={goHome} aria-label="ApexTrace home">
+                    <img src="/brand/apextrace-mark-192.png" alt="" width={28} height={28} />
+                    ApexTrace
+                </button>
+                <div className="shell-search">
+                    <SearchBar
+                        onSearch={(q) => void handleSearch(q)}
+                        isSearching={isSearching}
+                        resetKey={searchResetKey}
+                        recent={recentSearches}
+                        onSelectRecent={(profile) => {
+                            setSearchResetKey((k) => k + 1);
+                            void loadPlayer({
+                                uid: profile.uid,
+                                name: profile.name,
+                                rank_name: profile.rankName,
+                                rank_score: profile.rankScore,
+                                level: profile.level,
+                                legend: profile.legend,
+                            });
+                        }}
+                        onRemoveRecent={(uid) => setRecentSearches(removeRecentSearch('web', uid))}
+                        onClearRecent={() => setRecentSearches(clearRecentSearches('web'))}
                     />
-                    {t('app.title')}
                 </div>
-
-                <div style={{ display: 'flex', alignItems: 'center', gap: '10px', paddingRight: '12px' }}>
+                <div className="shell-actions">
                     {user.uid && (
                         <button
                             type="button"
+                            className="shell-copy"
                             onClick={() => void handleCopyProfileLink()}
                             title={t('controls.copyLink', { defaultValue: 'Copy profile link' })}
-                            style={{
-                                background: 'transparent',
-                                border: '1px solid var(--color-border-light)',
-                                color: 'var(--color-text-muted)',
-                                borderRadius: 6,
-                                padding: '4px 8px',
-                                fontSize: 11,
-                                cursor: 'pointer',
-                                display: 'inline-flex',
-                                alignItems: 'center',
-                                gap: 5,
-                            }}
                         >
-                            <FaLink size={10} />
+                            <LuLink size={14} />
                             {copied ? t('controls.copied', { defaultValue: 'Copied' }) : t('controls.copyLink', { defaultValue: 'Link' })}
                         </button>
                     )}
@@ -486,30 +482,35 @@ export default function SimpleWebApp() {
                     </AppSelect>
                 </div>
             </div>
+            <div className="shell-tabs" role="tablist">
+                {WEB_NAV_TABS.map((id) => {
+                    const selected = mainTab === id;
+                    const Icon = id === 'DASHBOARD' ? LuList : id === 'STATISTICS' ? LuChartLine : LuTable;
+                    const label = id === 'DASHBOARD'
+                        ? t('nav.matchHistory')
+                        : id === 'STATISTICS'
+                            ? t('nav.statistics')
+                            : t('nav.tierTable');
+                    return (
+                        <button
+                            key={id}
+                            type="button"
+                            role="tab"
+                            aria-selected={selected}
+                            className={selected ? 'shell-tab is-active' : 'shell-tab'}
+                            onClick={() => setMainTab(id)}
+                        >
+                            <Icon size={18} />
+                            {label}
+                        </button>
+                    );
+                })}
+            </div>
 
             <div style={{ flex: 1, display: 'flex', overflow: 'hidden', position: 'relative' }}>
                 {showSideAds && <WebAdRail side="left" />}
 
                 <div style={{ flex: 1, display: 'flex', overflow: 'hidden', minWidth: 0 }}>
-                <div
-                    style={{
-                        flex: '0 0 70px',
-                        background: 'var(--color-bg-nav)',
-                        borderRight: '1px solid var(--color-border)',
-                        zIndex: 20,
-                        display: 'flex',
-                        flexDirection: 'column',
-                        alignItems: 'center',
-                        paddingTop: '20px',
-                    }}
-                >
-                    <Navigation
-                        activeTab={mainTab}
-                        onTabChange={setMainTab}
-                        visibleTabs={WEB_NAV_TABS}
-                    />
-                </div>
-
                 <div
                     style={{
                         flex: 8,
@@ -521,52 +522,6 @@ export default function SimpleWebApp() {
                         overflow: 'hidden',
                     }}
                 >
-                    <div
-                        style={{
-                            height: '60px',
-                            borderBottom: '1px solid var(--color-border)',
-                            display: 'flex',
-                            alignItems: 'center',
-                            padding: isNarrowLayout ? '0 12px' : '0 30px',
-                            background: 'var(--color-bg-sub-header)',
-                            gap: '8px',
-                            flexShrink: 0,
-                            minWidth: 0,
-                        }}
-                    >
-                        <div
-                            style={{
-                                fontWeight: 'bold',
-                                fontSize: isNarrowLayout ? '15px' : '20px',
-                                color: 'var(--color-text-secondary)',
-                                display: 'flex',
-                                alignItems: 'center',
-                                gap: '8px',
-                                minWidth: 0,
-                                overflow: 'hidden',
-                            }}
-                        >
-                            <span
-                                style={{
-                                    display: 'flex',
-                                    alignItems: 'center',
-                                    gap: '8px',
-                                    minWidth: 0,
-                                    overflow: 'hidden',
-                                    whiteSpace: 'nowrap',
-                                    textOverflow: 'ellipsis',
-                                }}
-                            >
-                                {mainTab === 'DASHBOARD' ? (
-                                    <><FaList color="var(--color-text-muted)" /> {t('nav.matchHistory')}</>
-                                ) : mainTab === 'STATISTICS' ? (
-                                    <><FaChartBar color="#e17055" /> {t('nav.statistics')}</>
-                                ) : (
-                                    <><FaThList color="#a29bfe" /> {t('nav.tierTable')}</>
-                                )}
-                            </span>
-                        </div>
-                    </div>
 
                     <div
                         style={{
@@ -678,27 +633,6 @@ export default function SimpleWebApp() {
                                             </div>
                                         </div>
                                     )}
-                                    searchSlot={
-                                        <SearchBar
-                                            onSearch={(q) => void handleSearch(q)}
-                                            isSearching={isSearching}
-                                            resetKey={searchResetKey}
-                                            recent={recentSearches}
-                                            onSelectRecent={(profile) => {
-                                                setSearchResetKey((k) => k + 1);
-                                                void loadPlayer({
-                                                    uid: profile.uid,
-                                                    name: profile.name,
-                                                    rank_name: profile.rankName,
-                                                    rank_score: profile.rankScore,
-                                                    level: profile.level,
-                                                    legend: profile.legend,
-                                                });
-                                            }}
-                                            onRemoveRecent={(uid) => setRecentSearches(removeRecentSearch('web', uid))}
-                                            onClearRecent={() => setRecentSearches(clearRecentSearches('web'))}
-                                        />
-                                    }
                                     statusMessage={statusMessage}
                                     user={user}
                                     history={history}

@@ -19,7 +19,7 @@ interface UserData {
 }
 
 interface InlineProfileSectionProps {
-    searchSlot: React.ReactNode;
+    searchSlot?: React.ReactNode;
     /** Mode tabs (BR / Ranked / …) — Dashboard only */
     modeTabsSlot?: React.ReactNode;
     statusMessage?: string;
@@ -69,8 +69,9 @@ const InlineProfileSection: React.FC<InlineProfileSectionProps> = ({
     showFavoritePin = true,
     isPremium = false,
 }) => {
-    const profileStackRows = modeTabsSlot ? 3 : 2;
-    const cardsRow = profileStackRows;
+    const showSearchRow = Boolean(searchSlot) || Boolean(statusMessage);
+    const modeTabsRow = showSearchRow ? 2 : 1;
+    const cardsRow = (showSearchRow ? 1 : 0) + (modeTabsSlot ? 1 : 0) + 1;
 
     return (
         <div id="inline-profile" style={{ marginBottom: compact ? 16 : 24 }}>
@@ -78,9 +79,9 @@ const InlineProfileSection: React.FC<InlineProfileSectionProps> = ({
                 style={{
                     display: 'grid',
                     gridTemplateColumns: PROFILE_STATS_COLUMNS,
-                    gridTemplateRows: modeTabsSlot
-                        ? 'auto auto minmax(0, auto)'
-                        : 'auto minmax(0, auto)',
+                    gridTemplateRows: showSearchRow
+                        ? (modeTabsSlot ? 'auto auto minmax(0, auto)' : 'auto minmax(0, auto)')
+                        : (modeTabsSlot ? 'auto minmax(0, auto)' : 'minmax(0, auto)'),
                     columnGap: 12,
                     rowGap: compact ? 10 : 12,
                     alignItems: 'stretch',
@@ -88,22 +89,24 @@ const InlineProfileSection: React.FC<InlineProfileSectionProps> = ({
                     minWidth: 0,
                 }}
             >
-                <div style={{ gridColumn: 1, gridRow: 1, minWidth: 0 }}>
-                    {searchSlot}
-                    {statusMessage ? (
-                        <div style={{
-                            color: 'var(--color-danger)',
-                            fontSize: 11,
-                            marginTop: 6,
-                            fontWeight: 'bold',
-                        }}>
-                            {statusMessage}
-                        </div>
-                    ) : null}
-                </div>
+                {showSearchRow ? (
+                    <div style={{ gridColumn: 1, gridRow: 1, minWidth: 0 }}>
+                        {searchSlot}
+                        {statusMessage ? (
+                            <div style={{
+                                color: 'var(--color-danger)',
+                                fontSize: 11,
+                                marginTop: 6,
+                                fontWeight: 'bold',
+                            }}>
+                                {statusMessage}
+                            </div>
+                        ) : null}
+                    </div>
+                ) : null}
 
                 {modeTabsSlot ? (
-                    <div style={{ gridColumn: '1 / -1', gridRow: 2, minWidth: 0 }}>
+                    <div style={{ gridColumn: '1 / -1', gridRow: modeTabsRow, minWidth: 0 }}>
                         {modeTabsSlot}
                     </div>
                 ) : null}
