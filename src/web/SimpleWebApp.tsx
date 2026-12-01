@@ -418,78 +418,82 @@ export default function SimpleWebApp() {
                     <img src="/brand/apextrace-mark-192.png" alt="" width={28} height={28} />
                     ApexTrace
                 </button>
-                <div className="shell-search">
-                    <SearchBar
-                        onSearch={(q) => void handleSearch(q)}
-                        isSearching={isSearching}
-                        resetKey={searchResetKey}
-                        recent={recentSearches}
-                        onSelectRecent={(profile) => {
-                            setSearchResetKey((k) => k + 1);
-                            void loadPlayer({
-                                uid: profile.uid,
-                                name: profile.name,
-                                rank_name: profile.rankName,
-                                rank_score: profile.rankScore,
-                                level: profile.level,
-                                legend: profile.legend,
-                            });
-                        }}
-                        onRemoveRecent={(uid) => setRecentSearches(removeRecentSearch('web', uid))}
-                        onClearRecent={() => setRecentSearches(clearRecentSearches('web'))}
-                    />
-                </div>
-                <div className="shell-actions">
-                    {user.uid && (
-                        <button
-                            type="button"
-                            className="shell-copy"
-                            onClick={() => void handleCopyProfileLink()}
-                            title={t('controls.copyLink', { defaultValue: 'Copy profile link' })}
+                <div className="shell-bar-inner">
+                    <div className="shell-search">
+                        <SearchBar
+                            onSearch={(q) => void handleSearch(q)}
+                            isSearching={isSearching}
+                            resetKey={searchResetKey}
+                            recent={recentSearches}
+                            onSelectRecent={(profile) => {
+                                setSearchResetKey((k) => k + 1);
+                                void loadPlayer({
+                                    uid: profile.uid,
+                                    name: profile.name,
+                                    rank_name: profile.rankName,
+                                    rank_score: profile.rankScore,
+                                    level: profile.level,
+                                    legend: profile.legend,
+                                });
+                            }}
+                            onRemoveRecent={(uid) => setRecentSearches(removeRecentSearch('web', uid))}
+                            onClearRecent={() => setRecentSearches(clearRecentSearches('web'))}
+                        />
+                    </div>
+                    <div className="shell-actions">
+                        {user.uid && (
+                            <button
+                                type="button"
+                                className="shell-copy"
+                                onClick={() => void handleCopyProfileLink()}
+                                title={t('controls.copyLink', { defaultValue: 'Copy profile link' })}
+                            >
+                                <LuLink size={14} />
+                                {copied ? t('controls.copied', { defaultValue: 'Copied' }) : t('controls.copyLink', { defaultValue: 'Link' })}
+                            </button>
+                        )}
+                        <AppSelect
+                            sizeVariant="sm"
+                            value={i18n.language}
+                            onChange={(e) => {
+                                const newLang = e.target.value;
+                                void i18n.changeLanguage(newLang);
+                                localStorage.setItem('app_language', newLang);
+                            }}
+                            title="Select Language"
                         >
-                            <LuLink size={14} />
-                            {copied ? t('controls.copied', { defaultValue: 'Copied' }) : t('controls.copyLink', { defaultValue: 'Link' })}
-                        </button>
-                    )}
-                    <AppSelect
-                        sizeVariant="sm"
-                        value={i18n.language}
-                        onChange={(e) => {
-                            const newLang = e.target.value;
-                            void i18n.changeLanguage(newLang);
-                            localStorage.setItem('app_language', newLang);
-                        }}
-                        title="Select Language"
-                    >
-                        {APP_LANGUAGES.map(({ code, label }) => (
-                            <option key={code} value={code}>{label}</option>
-                        ))}
-                    </AppSelect>
+                            {APP_LANGUAGES.map(({ code, label }) => (
+                                <option key={code} value={code}>{label}</option>
+                            ))}
+                        </AppSelect>
+                    </div>
                 </div>
             </div>
             <div className="shell-tabs" role="tablist">
-                {WEB_NAV_TABS.map((id) => {
-                    const selected = mainTab === id;
-                    const Icon = id === 'DASHBOARD' ? LuList : id === 'STATISTICS' ? LuChartLine : LuTable;
-                    const label = id === 'DASHBOARD'
-                        ? t('nav.matchHistory')
-                        : id === 'STATISTICS'
-                            ? t('nav.statistics')
-                            : t('nav.tierTable');
-                    return (
-                        <button
-                            key={id}
-                            type="button"
-                            role="tab"
-                            aria-selected={selected}
-                            className={selected ? 'shell-tab is-active' : 'shell-tab'}
-                            onClick={() => setMainTab(id)}
-                        >
-                            <Icon size={18} />
-                            {label}
-                        </button>
-                    );
-                })}
+                <div className="shell-tabs-inner">
+                    {WEB_NAV_TABS.map((id) => {
+                        const selected = mainTab === id;
+                        const Icon = id === 'DASHBOARD' ? LuList : id === 'STATISTICS' ? LuChartLine : LuTable;
+                        const label = id === 'DASHBOARD'
+                            ? t('nav.matchHistory')
+                            : id === 'STATISTICS'
+                                ? t('nav.statistics')
+                                : t('nav.tierTable');
+                        return (
+                            <button
+                                key={id}
+                                type="button"
+                                role="tab"
+                                aria-selected={selected}
+                                className={selected ? 'shell-tab is-active' : 'shell-tab'}
+                                onClick={() => setMainTab(id)}
+                            >
+                                <Icon size={18} />
+                                {label}
+                            </button>
+                        );
+                    })}
+                </div>
             </div>
 
             <div style={{ flex: 1, display: 'flex', overflow: 'hidden', position: 'relative' }}>
@@ -596,26 +600,6 @@ export default function SimpleWebApp() {
                                                         mainScrollRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
                                                     }}
                                                 />
-                                                <button
-                                                    type="button"
-                                                    onClick={() => void handleManualRefresh()}
-                                                    disabled={!user.uid || isProfileLoading}
-                                                    style={{
-                                                        background: 'transparent',
-                                                        border: 'none',
-                                                        cursor: !user.uid || isProfileLoading ? 'not-allowed' : 'pointer',
-                                                        color: !user.uid || isProfileLoading ? 'var(--color-border-light)' : 'var(--color-text-dim)',
-                                                        display: 'flex',
-                                                        alignItems: 'center',
-                                                        justifyContent: 'center',
-                                                        padding: '5px',
-                                                        transition: 'color 0.2s, transform 0.2s',
-                                                        fontSize: '16px',
-                                                    }}
-                                                    title={t('controls.refresh')}
-                                                >
-                                                    <FaSync size={18} className={isProfileLoading ? 'spin-animation' : undefined} />
-                                                </button>
                                             </div>
                                         </div>
                                     )}
@@ -629,6 +613,7 @@ export default function SimpleWebApp() {
                                     onReturnToPinned={noop}
                                     onToggleFavorite={noop}
                                     onTogglePin={noop}
+                                    onRefresh={user.uid && !isProfileLoading ? () => void handleManualRefresh() : undefined}
                                     compact={isNarrowLayout}
                                 />
                             )}

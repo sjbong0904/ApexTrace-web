@@ -140,7 +140,40 @@
   color: var(--color-text-primary);
 }
 
+/* Header rows follow the body column (CONTENT_MAX_WIDTH = 1440px, same side
+   padding as the scroll area), centered; the logo keeps the left gutter. */
+.shell-bar {
+  display: grid;
+  grid-template-columns: minmax(max-content, 1fr) minmax(0, 1440px) minmax(0, 1fr);
+  grid-template-areas: "logo inner .";
+  column-gap: 0;
+  padding: 0 30px;
+}
+
+.shell-logo {
+  grid-area: logo;
+  margin-right: 24px;
+}
+
+.shell-bar-inner {
+  grid-area: inner;
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  min-width: 0;
+}
+
+.shell-tabs-inner {
+  display: flex;
+  align-items: flex-end;
+  gap: 4px;
+  width: 100%;
+  max-width: 1440px;
+  margin: 0 auto;
+}
+
 .shell-tabs {
+  padding: 0 30px;
   overflow-x: auto;
   scrollbar-width: none;
 }
@@ -149,7 +182,22 @@
   display: none;
 }
 
-@media (max-width: 900px) {
+/* WEB_ADS_MIN_VIEWPORT = 1480px: 184px ad rails (WEB_ADS_RAIL_WIDTH) narrow the
+   body, so the header column skips them too. The logo sits over the left rail. */
+@media (min-width: 1480px) {
+  .shell-bar {
+    grid-template-columns: 184px minmax(0, 1fr) minmax(0, 1440px) minmax(0, 1fr) 184px;
+    grid-template-areas: "logo . inner . .";
+  }
+
+  .shell-tabs {
+    padding-right: 214px;
+    padding-left: 214px;
+  }
+}
+
+/* NARROW_LAYOUT_WIDTH = 1280px: the scroll area drops to 16px padding. */
+@media (max-width: 1279.98px) {
   .shell-bar,
   .shell-tabs {
     padding-right: 16px;
@@ -160,12 +208,21 @@
 /* Phones: the search gets its own full-width row under the logo and actions. */
 @media (max-width: 640px) {
   .shell-bar {
+    display: flex;
     flex-wrap: wrap;
     height: auto;
     row-gap: 12px;
     column-gap: 12px;
     padding-top: 12px;
     padding-bottom: 12px;
+  }
+
+  .shell-bar-inner {
+    display: contents;
+  }
+
+  .shell-logo {
+    margin-right: 0;
   }
 
   .shell-search {
