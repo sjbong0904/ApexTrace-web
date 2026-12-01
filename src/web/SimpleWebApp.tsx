@@ -414,11 +414,11 @@ export default function SimpleWebApp() {
             `}</style>
 
             <div className="shell-bar">
-                <button type="button" className="shell-logo" onClick={goHome} aria-label="ApexTrace home">
-                    <img src="/brand/apextrace-mark-192.png" alt="" width={28} height={28} />
-                    ApexTrace
-                </button>
                 <div className="shell-bar-inner">
+                    <button type="button" className="shell-logo" onClick={goHome} aria-label="ApexTrace home">
+                        <img src="/brand/apextrace-mark-192.png" alt="" width={28} height={28} />
+                        ApexTrace
+                    </button>
                     <div className="shell-search">
                         <SearchBar
                             onSearch={(q) => void handleSearch(q)}

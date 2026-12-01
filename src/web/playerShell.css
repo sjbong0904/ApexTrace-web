@@ -141,18 +141,13 @@
 }
 
 /* Header rows follow the body column (CONTENT_MAX_WIDTH = 1440px, same side
-   padding as the scroll area), centered; the logo keeps the left gutter. */
+   padding as the scroll area), centered; the logo leads that column. */
 .shell-bar {
   display: grid;
-  grid-template-columns: minmax(max-content, 1fr) minmax(0, 1440px) minmax(0, 1fr);
-  grid-template-areas: "logo inner .";
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1440px) minmax(0, 1fr);
+  grid-template-areas: ". inner .";
   column-gap: 0;
   padding: 0 30px;
-}
-
-.shell-logo {
-  grid-area: logo;
-  margin-right: 24px;
 }
 
 .shell-bar-inner {
@@ -183,11 +178,11 @@
 }
 
 /* WEB_ADS_MIN_VIEWPORT = 1480px: 184px ad rails (WEB_ADS_RAIL_WIDTH) narrow the
-   body, so the header column skips them too. The logo sits over the left rail. */
+   body, so the header column skips them too. */
 @media (min-width: 1480px) {
   .shell-bar {
     grid-template-columns: 184px minmax(0, 1fr) minmax(0, 1440px) minmax(0, 1fr) 184px;
-    grid-template-areas: "logo . inner . .";
+    grid-template-areas: ". . inner . .";
   }
 
   .shell-tabs {
@@ -219,10 +214,6 @@
 
   .shell-bar-inner {
     display: contents;
-  }
-
-  .shell-logo {
-    margin-right: 0;
   }
 
   .shell-search {
