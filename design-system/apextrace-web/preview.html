@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ApexTrace web preview</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<!-- Segoe UI is the app's font (Windows). Inter is the share card's fallback and covers other systems. -->
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  /* graphite ramp */
+  --bg-deep:#0f0f10; --bg:#141415; --card:#19191b; --raised:#232325;
+  --line:rgba(237,237,237,.08); --line-strong:rgba(237,237,237,.14);
+  --text:#ededed; --text-2:#a1a1a6; --text-3:#85858b;
+  /* brand + data */
+  --accent:#e8513f; --accent-ink:#ff6a55;
+  --rank-first:#ffb454; --rank-top5:#2dd4bf; --rank-other:#85858b;
+  --mode-ranked:#d97aff; --mode-trio:#509df5;
+  --pos:#4cc38a; --neg:#e5484d;
+  --font:"Segoe UI",Inter,system-ui,-apple-system,"Malgun Gothic","Apple SD Gothic Neo",sans-serif;
+  --ease:cubic-bezier(.22,1,.36,1);
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--text);font:15px/22px var(--font);-webkit-font-smoothing:antialiased}
+.num{font-variant-numeric:tabular-nums}
+svg.i{width:18px;height:18px;stroke:currentColor;stroke-width:1.5;fill:none;stroke-linecap:round;stroke-linejoin:round;flex:none}
+a{color:inherit;text-decoration:none}
+.label{font-size:12px;line-height:16px;color:var(--text-3)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+/* ── Home ─────────────────────────────────────────── */
+.home{min-height:100vh;display:grid;grid-template-rows:56px 1fr auto}
+.home-top{display:flex;justify-content:flex-end;align-items:center;gap:16px;padding:0 24px;font-size:14px;color:var(--text-2)}
+.home-top a:hover,.home-foot a:hover{color:var(--text)}
+.select{display:flex;align-items:center;gap:4px;height:32px;padding:0 8px;border-radius:8px;color:var(--text-2);cursor:pointer}
+.select:hover{background:var(--card)}
+.home-main{display:flex;flex-direction:column;align-items:center;padding:0 24px;margin-top:-8vh;justify-content:center}
+.brand{display:flex;align-items:center;gap:16px;margin-bottom:32px}
+.brand img{width:72px;height:72px}
+.brand span{font-size:44px;line-height:1;font-weight:600;letter-spacing:-.02em}
+.search{position:relative;width:min(640px,100%)}
+.search input{width:100%;height:52px;border-radius:26px;border:1px solid var(--line-strong);background:var(--card);color:var(--text);font:16px var(--font);padding:0 56px 0 52px;transition:border-color .15s var(--ease),background-color .15s var(--ease)}
+.search input::placeholder{color:var(--text-3)}
+.search input:hover{background:var(--raised)}
+.search input:focus{outline:none;border-color:var(--accent);background:var(--raised)}
+.search .i{position:absolute;left:20px;top:17px;color:var(--text-3)}
+.kbd{position:absolute;right:18px;top:15px;min-width:22px;height:22px;padding:0 6px;border-radius:4px;border:1px solid var(--line-strong);font:12px/20px var(--font);color:var(--text-3);text-align:center}
+.actions{display:flex;gap:12px;margin-top:28px}
+.btn{height:36px;padding:0 16px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--text);font:14px var(--font);cursor:pointer;transition:background-color .15s var(--ease),border-color .15s var(--ease)}
+.btn:hover{background:var(--raised);border-color:var(--line-strong)}
+.btn:active{transform:scale(.98)}
+.home-note{margin-top:24px;max-width:520px;text-align:center;font-size:13px;line-height:20px;color:var(--text-3)}
+.recent{margin-top:20px;display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.recent a{display:flex;align-items:center;gap:8px;height:32px;padding:0 12px;border-radius:8px;background:var(--card);border:1px solid var(--line);font-size:13px;color:var(--text-2)}
+.recent a:hover{color:var(--text);border-color:var(--line-strong)}
+.home-foot{display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px;padding:16px 24px;border-top:1px solid var(--line);background:var(--bg-deep);font-size:13px;color:var(--text-3)}
+.home-foot nav{display:flex;gap:24px}
+
+/* ── Player page ──────────────────────────────────── */
+.divider{padding:48px 24px 16px;max-width:1280px;margin:0 auto;font-size:13px;color:var(--text-3)}
+.app{max-width:1280px;margin:0 auto 96px;border:1px solid var(--line);border-radius:16px;overflow:hidden;background:var(--bg)}
+.bar{height:64px;display:flex;align-items:center;gap:24px;padding:0 24px;border-bottom:1px solid var(--line);background:var(--bg-deep)}
+.bar .logo{display:flex;align-items:center;gap:8px;font-size:17px;font-weight:600}
+.bar .logo img{width:28px;height:28px}
+.bar .search{width:480px}
+.bar .search input{height:40px;border-radius:20px;font-size:14px;padding-left:44px}
+.bar .search .i{left:16px;top:11px}
+.tabs{display:flex;gap:4px;padding:0 24px;border-bottom:1px solid var(--line)}
+.tab{display:flex;align-items:center;gap:8px;height:44px;padding:0 12px;font-size:14px;color:var(--text-2);border-bottom:2px solid transparent;margin-bottom:-1px;cursor:pointer}
+.tab.on{color:var(--text);border-bottom-color:var(--accent)}
+.tab:hover{color:var(--text)}
+.content{padding:24px;display:grid;gap:16px}
+.overview{display:grid;grid-template-columns:280px 1fr;gap:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px}
+.player{padding:24px;display:flex;flex-direction:column;gap:16px}
+.who{display:flex;align-items:center;gap:12px}
+.avatar{width:56px;height:56px;border-radius:8px;background:var(--raised);display:grid;place-items:center;font-size:18px;font-weight:600;color:var(--text-2)}
+.who b{display:block;font-size:20px;line-height:28px;font-weight:600}
+.who span{font-size:13px;color:var(--text-3)}
+.rank{display:flex;justify-content:space-between;align-items:baseline;padding:12px;border-radius:8px;background:var(--raised)}
+.rank b{font-size:15px;font-weight:600;color:var(--rank-first)}
+.rank span{font-size:13px;color:var(--text-2)}
+.tags{display:flex;flex-wrap:wrap;gap:8px}
+.tag{font-size:12px;line-height:16px;padding:4px 8px;border-radius:4px;background:var(--raised);color:var(--text-2)}
+.season{padding:20px 24px;display:grid;gap:20px}
+.season-head{display:flex;justify-content:space-between;align-items:center}
+.season-head b{font-size:15px;font-weight:600}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:24px}
+.stat .v{font-size:28px;line-height:32px;font-weight:600;margin-top:4px}
+.stat .d{font-size:12px;line-height:16px;margin-top:4px;color:var(--text-3)}
+.up{color:var(--pos)} .down{color:var(--neg)}
+.chart{height:160px}
+.chart svg{width:100%;height:100%;display:block}
+.strip{display:flex;gap:4px;flex-wrap:wrap}
+.strip span{width:28px;height:28px;border-radius:4px;display:grid;place-items:center;font-size:12px;font-weight:600;background:var(--raised);color:var(--text-3)}
+.strip .p1{background:var(--rank-first);color:#1c1405}
+.strip .p5{color:var(--rank-top5);box-shadow:inset 0 0 0 1px rgba(45,212,191,.4)}
+.list-head{display:flex;justify-content:space-between;align-items:center;margin-top:8px}
+.list-head b{font-size:15px;font-weight:600}
+.filters{display:flex;gap:4px}
+.filters button{height:32px;padding:0 12px;border-radius:8px;border:0;background:transparent;color:var(--text-2);font:13px var(--font);cursor:pointer}
+.filters button.on{background:var(--raised);color:var(--text)}
+.rows{display:grid;gap:4px}
+.row{display:grid;grid-template-columns:44px 48px 1fr repeat(4,88px) 20px;align-items:center;gap:16px;height:64px;padding:0 16px;border-radius:8px;background:var(--card);border:1px solid var(--line);cursor:pointer;transition:background-color .15s var(--ease)}
+.row:hover{background:var(--raised)}
+.row .place{width:36px;height:36px;border-radius:4px;display:grid;place-items:center;font-size:15px;font-weight:600;background:var(--raised);color:var(--text-3)}
+.row .place.p1{background:var(--rank-first);color:#1c1405}
+.row .place.p5{color:var(--rank-top5);box-shadow:inset 0 0 0 1px rgba(45,212,191,.4)}
+.row .leg{width:40px;height:40px;border-radius:6px;background:var(--raised)}
+.row .meta b{display:block;font-size:14px;font-weight:500}
+.row .meta span{font-size:12px;color:var(--text-3)}
+.row .st{text-align:right}
+.row .st b{display:block;font-size:15px;font-weight:600}
+.row .chev{color:var(--text-3)}
+@media (max-width:900px){
+  .brand span{font-size:36px}.brand img{width:56px;height:56px}
+  .overview{grid-template-columns:1fr}.stats{grid-template-columns:repeat(2,1fr)}
+  .bar .search{display:none}
+  .row{grid-template-columns:36px 1fr 72px 56px 16px}.row .leg,.row .hide{display:none}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+
+<!-- 1. Home: one search box, like a search engine front page -->
+<section class="home">
+  <header class="home-top">
+    <span class="select"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>English<svg class="i" viewBox="0 0 24 24" style="width:16px;height:16px"><path d="m6 9 6 6 6-6"/></svg></span>
+    <a href="#">Get the app</a>
+  </header>
+
+  <main class="home-main">
+    <div class="brand"><img src="../../public/brand/apextrace-mark-192.png" alt=""><span>ApexTrace</span></div>
+    <form class="search" role="search" onsubmit="return false">
+      <svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <input type="search" placeholder="Player name" aria-label="Search Apex Legends player">
+      <span class="kbd">/</span>
+    </form>
+    <div class="actions">
+      <button class="btn">Search</button>
+      <button class="btn">Tier list</button>
+    </div>
+    <p class="home-note">Match history, damage, landing routes and ranked RP for Apex Legends players. A player shows up here after their first match recorded with the ApexTrace app.</p>
+    <div class="recent" aria-label="Recent searches">
+      <a href="#"><svg class="i" viewBox="0 0 24 24" style="width:16px;height:16px"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/></svg>SiNiz</a>
+    </div>
+  </main>
+
+  <footer class="home-foot">
+    <span>Apex Legends match tracker by SiNiz Lab</span>
+    <nav><a href="#">Privacy</a><a href="#">SiNiz Lab</a></nav>
+  </footer>
+</section>
+
+<p class="divider">Player page, after a search</p>
+
+<!-- 2. Player page -->
+<div class="app">
+  <div class="bar">
+    <a class="logo" href="#"><img src="../../public/brand/apextrace-mark-192.png" alt="">ApexTrace</a>
+    <form class="search" role="search" onsubmit="return false">
+      <svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <input type="search" value="SiNiz" aria-label="Search Apex Legends player">
+    </form>
+  </div>
+  <nav class="tabs">
+    <span class="tab on"><svg class="i" viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>Matches</span>
+    <span class="tab"><svg class="i" viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/></svg>Statistics</span>
+    <span class="tab"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18"/></svg>Tier list</span>
+  </nav>
+
+  <div class="content">
+    <div class="overview">
+      <div class="card player">
+        <div class="who"><div class="avatar">S</div><div><b>SiNiz</b><span>Level 724 · Mad Maggie</span></div></div>
+        <div class="rank"><b>Gold II</b><span class="num">6,240 RP</span></div>
+        <div class="tags"><span class="tag">Aggressive</span><span class="tag">Early landing</span><span class="tag">Top 5 in 41%</span></div>
+      </div>
+      <div class="card season">
+        <div class="season-head"><b>Season 31, split 2</b><span class="label">Ranked · 48 matches</span></div>
+        <div class="stats">
+          <div class="stat"><div class="label">Average damage</div><div class="v num">1,196</div><div class="d"><span class="up">+92</span> vs split 1</div></div>
+          <div class="stat"><div class="label">Kills per match</div><div class="v num">2.4</div><div class="d"><span class="up">+0.3</span> vs split 1</div></div>
+          <div class="stat"><div class="label">Wins</div><div class="v num">3</div><div class="d"><span class="down">2 fewer</span> vs split 1</div></div>
+          <div class="stat"><div class="label">RP this split</div><div class="v num">+1,460</div><div class="d">since Nov 18</div></div>
+        </div>
+        <div class="chart"><svg viewBox="0 0 800 160" preserveAspectRatio="none" role="img" aria-label="RP over the last 24 matches, rising from 4,780 to 6,240">
+          <g stroke="rgba(237,237,237,.08)"><line x1="0" x2="800" y1="40" y2="40"/><line x1="0" x2="800" y1="80" y2="80"/><line x1="0" x2="800" y1="120" y2="120"/></g>
+          <path d="M0 136 C40 132 60 124 100 126 S160 112 200 108 S260 116 300 98 S360 90 400 84 S470 80 500 70 S560 60 600 62 S680 44 720 36 S780 28 800 24" fill="none" stroke="#2dd4bf" stroke-width="2"/>
+          <circle cx="800" cy="24" r="4" fill="#2dd4bf"/>
+        </svg></div>
+        <div>
+          <div class="label" style="margin-bottom:8px">Last 16 placements</div>
+          <div class="strip num"><span>7</span><span>14</span><span class="p5">3</span><span class="p1">1</span><span class="p5">2</span><span>8</span><span>11</span><span class="p5">5</span><span class="p1">1</span><span>9</span><span class="p5">4</span><span>13</span><span>6</span><span class="p5">2</span><span>17</span><span class="p1">1</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="list-head"><b>Matches</b>
+      <div class="filters"><button class="on">All</button><button>Ranked</button><button>Trios</button><button>Duos</button></div>
+    </div>
+    <div class="rows">
+      <div class="row"><span class="place p1 num">1</span><span class="leg"></span><span class="meta"><b>Storm Point</b><span><span style="color:var(--mode-ranked)">Ranked</span> · 2 hours ago</span></span><span class="st"><span class="label">Damage</span><b class="num">1,842</b></span><span class="st"><span class="label">Kills</span><b class="num">7</b></span><span class="st hide"><span class="label">Assists</span><b class="num">3</b></span><span class="st hide"><span class="label">RP</span><b class="num up">+186</b></span><svg class="i chev" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></div>
+      <div class="row"><span class="place p5 num">4</span><span class="leg"></span><span class="meta"><b>Broken Moon</b><span><span style="color:var(--mode-ranked)">Ranked</span> · 3 hours ago</span></span><span class="st"><span class="label">Damage</span><b class="num">963</b></span><span class="st"><span class="label">Kills</span><b class="num">3</b></span><span class="st hide"><span class="label">Assists</span><b class="num">1</b></span><span class="st hide"><span class="label">RP</span><b class="num up">+64</b></span><svg class="i chev" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></div>
+      <div class="row"><span class="place num">14</span><span class="leg"></span><span class="meta"><b>E-District</b><span><span style="color:var(--mode-trio)">Trios</span> · 5 hours ago</span></span><span class="st"><span class="label">Damage</span><b class="num">412</b></span><span class="st"><span class="label">Kills</span><b class="num">1</b></span><span class="st hide"><span class="label">Assists</span><b class="num">0</b></span><span class="st hide"><span class="label">RP</span><b class="num" style="color:var(--text-3)">0</b></span><svg class="i chev" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></div>
+    </div>
+  </div>
+</div>
+</body>
+</html>

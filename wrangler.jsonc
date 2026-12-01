@@ -1,0 +1,23 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "apextrace-web",
+  "main": "worker/index.js",
+  "compatibility_date": "2026-11-01",
+  "workers_dev": false,
+  "preview_urls": false,
+  "routes": [
+    { "pattern": "apextrace.sinizlab.com", "custom_domain": true }
+  ],
+  // Built site (npm run build). Unknown paths fall back to index.html; /api/* always runs the Worker.
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*"]
+  },
+  // The API lives in a separate (private) Worker. No secrets are needed here.
+  "services": [
+    { "binding": "API", "service": "apextrace-api" }
+  ],
+  "observability": { "enabled": true }
+}

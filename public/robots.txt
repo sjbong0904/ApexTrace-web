@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://apextrace.sinizlab.com/sitemap.xml
