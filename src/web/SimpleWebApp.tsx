@@ -360,7 +360,7 @@ export default function SimpleWebApp() {
                 width: '100vw',
                 height: '100dvh',
                 background: 'var(--color-bg-main)',
-                fontFamily: "'Segoe UI', sans-serif",
+                fontFamily: 'var(--font-sans)',
                 overflow: 'hidden',
                 color: 'var(--color-text-primary)',
                 boxSizing: 'border-box',
@@ -399,7 +399,7 @@ export default function SimpleWebApp() {
                     }}
                 >
                     <img
-                        src="/icons/IconMouseOver.png"
+                        src="/brand/apextrace-mark-192.png"
                         alt=""
                         style={{ width: '18px', height: '18px', marginRight: '8px', objectFit: 'contain' }}
                     />

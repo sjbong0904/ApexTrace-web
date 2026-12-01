@@ -5,6 +5,10 @@ export default defineConfig({
   plugins: [react()],
   // The page calls the API on its own origin; the Worker forwards /api/* to apextrace-api.
   define: { 'import.meta.env.VITE_API_BASE_URL': JSON.stringify('/api') },
+  // `npm run dev` has no Worker, so send /api to the live site (read-only lookups).
+  server: {
+    proxy: { '/api': { target: 'https://apextrace.sinizlab.com', changeOrigin: true } },
+  },
   build: {
     outDir: 'dist',
     sourcemap: false,

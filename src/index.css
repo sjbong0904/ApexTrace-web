@@ -2,7 +2,8 @@
    Fallback values mirror the default dark theme so the page is styled
    even before JavaScript runs.                                           */
 :root {
-  font-family: system-ui, Avenir, Helvetica, Arial, sans-serif;
+  font-family: "Segoe UI", Inter, system-ui, -apple-system, "Malgun Gothic", "Apple SD Gothic Neo", sans-serif;
+  --font-sans: "Segoe UI", Inter, system-ui, -apple-system, "Malgun Gothic", "Apple SD Gothic Neo", sans-serif;
   line-height: 1.5;
   font-weight: 400;
 
@@ -16,36 +17,36 @@
   -moz-osx-font-smoothing: grayscale;
 
   /* ── Default dark theme fallbacks ────────────────────────────────── */
-  --color-bg-deep:         #111111;
-  --color-bg-nav:          #000000;
-  --color-bg-top-bar:      #101010;
-  --color-bg-panel:        #181818;
-  --color-bg-sub-header:   #1a1a1a;
-  --color-bg-table-header: #202020;
-  --color-bg-main:         #1e1e1e;
-  --color-bg-card:         #252525;
-  --color-bg-card-hover:   #2a2a2a;
-  --color-bg-input:        #2a2a2a;
+  --color-bg-deep:         #0f0f10;
+  --color-bg-nav:          #0f0f10;
+  --color-bg-top-bar:      #0f0f10;
+  --color-bg-panel:        #141415;
+  --color-bg-sub-header:   #141415;
+  --color-bg-table-header: #19191b;
+  --color-bg-main:         #141415;
+  --color-bg-card:         #19191b;
+  --color-bg-card-hover:   #232325;
+  --color-bg-input:        #232325;
 
-  --color-border:       #333333;
-  --color-border-light: #444444;
+  --color-border:       #28282c;
+  --color-border-light: #36363b;
 
-  --color-text-primary:   #ffffff;
-  --color-text-secondary: #eeeeee;
-  --color-text-dim:       #cccccc;
-  --color-text-muted:     #9a9a9a;
-  --color-text-subtle:    #555555;
-  --color-text-faint:     #7c7c7c;
+  --color-text-primary:   #ededed;
+  --color-text-secondary: #d4d4d8;
+  --color-text-dim:       #b4b4b9;
+  --color-text-muted:     #8e8e94;
+  --color-text-subtle:    #4a4a50;
+  --color-text-faint:     #75757c;
 
-  --color-accent:       #e74c3c;
-  --color-accent-hover: #ff4757;
-  --color-accent-dark:  #c0392b;
+  --color-accent:       #e8513f;
+  --color-accent-hover: #ff6a55;
+  --color-accent-dark:  #c93a28;
 
-  --color-success:       #2ecc71;
-  --color-success-dark:  #27ae60;
+  --color-success:       #4cc38a;
+  --color-success-dark:  #3aa874;
   --color-warning:       #e67e22;
   --color-warning-hover: #d35400;
-  --color-danger:        #ff6b6b;
+  --color-danger:        #e5484d;
 
   --color-mode-ranked: #d97aff;
   --color-mode-trio:   #509df5;
