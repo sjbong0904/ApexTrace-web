@@ -11,6 +11,7 @@ import TierTableTab from '../components/TierTableTab';
 import PlayerSelectionModal from '../components/PlayerSelectionModal';
 import AppSelect from '../components/AppSelect';
 import SearchBar from '../components/SearchBar';
+import HomePage from './HomePage';
 import { APP_LANGUAGES } from '../constants/languages';
 import { CONTENT_MAX_WIDTH, NARROW_LAYOUT_WIDTH } from '../hooks/useWindowAutoResize';
 import { isIncompleteMatchStats } from '../utils/match';
@@ -351,6 +352,46 @@ export default function SimpleWebApp() {
             legend: user.legend,
         }, false);
     };
+
+    const showHome = !user.uid && !isProfileLoading && mainTab === 'DASHBOARD' && !parseUidFromHash();
+
+    const candidateModal = candidates.length > 0 && (
+        <PlayerSelectionModal
+            candidates={candidates}
+            onSelect={(selected) => {
+                void loadPlayer(selected);
+                setSearchResetKey((k) => k + 1);
+            }}
+            onClose={() => setCandidates([])}
+            onSearchApi={async () => {}}
+        />
+    );
+
+    if (showHome) {
+        return (
+            <>
+                <HomePage
+                    onSearch={(query) => void handleSearch(query)}
+                    isSearching={isSearching}
+                    statusMessage={statusMessage}
+                    recent={recentSearches}
+                    onSelectRecent={(profile) => {
+                        setSearchResetKey((k) => k + 1);
+                        void loadPlayer({
+                            uid: profile.uid,
+                            name: profile.name,
+                            rank_name: profile.rankName,
+                            rank_score: profile.rankScore,
+                            level: profile.level,
+                            legend: profile.legend,
+                        });
+                    }}
+                    onOpenTierList={() => setMainTab('TIER_TABLE')}
+                />
+                {candidateModal}
+            </>
+        );
+    }
 
     return (
         <div
@@ -1173,17 +1214,7 @@ export default function SimpleWebApp() {
                 {showSideAds && <WebAdRail side="right" />}
             </div>
 
-            {candidates.length > 0 && (
-                <PlayerSelectionModal
-                    candidates={candidates}
-                    onSelect={(selected) => {
-                        void loadPlayer(selected);
-                        setSearchResetKey((k) => k + 1);
-                    }}
-                    onClose={() => setCandidates([])}
-                    onSearchApi={async () => {}}
-                />
-            )}
+            {candidateModal}
         </div>
     );
 }
