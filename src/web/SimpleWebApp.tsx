@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { FaSync } from 'react-icons/fa';
-import { LuChartLine, LuLink, LuList, LuTable } from 'react-icons/lu';
+import { LuChartLine, LuChevronDown, LuLink, LuList, LuTable } from 'react-icons/lu';
 import InlineProfileSection from '../components/InlineProfileSection';
 import MapVisualizer from '../components/MapVisualizer';
 import CombatLog from '../components/CombatLog';
@@ -13,11 +13,12 @@ import AppSelect from '../components/AppSelect';
 import SearchBar from '../components/SearchBar';
 import HomePage from './HomePage';
 import './playerShell.css';
+import './matchRow.css';
 import { APP_LANGUAGES } from '../constants/languages';
 import { CONTENT_MAX_WIDTH, NARROW_LAYOUT_WIDTH } from '../hooks/useWindowAutoResize';
 import { isIncompleteMatchStats } from '../utils/match';
 import type { Match } from '../types';
-import { formatRelativeTime, getRankColor, getRelativeTime, normalizeMapDisplayName } from '../utils/helpers';
+import { formatRelativeTime, getRelativeTime, normalizeMapDisplayName } from '../utils/helpers';
 import { getModeColor, getModeDisplayLabel, matchesHistoryTab } from '../utils/matchMode';
 import { resolveCurrentSeasonId } from '../utils/seasons';
 import { useSeasonsWithData } from '../utils/seasonAvailability';
@@ -86,22 +87,6 @@ const toCandidate = (uid: string, stats: RemoteUserStats | null): SearchCandidat
     rank_score: stats?.rankScore || 0,
     level: stats?.level || 0,
     legend: stats?.legend || 'unknown',
-});
-
-const getTabStyle = (isActive: boolean): React.CSSProperties => ({
-    padding: '8px 16px',
-    cursor: 'pointer',
-    fontSize: '13px',
-    fontWeight: 'bold',
-    color: isActive ? 'var(--color-text-primary)' : 'var(--color-text-faint)',
-    borderTop: 'none',
-    borderLeft: 'none',
-    borderRight: 'none',
-    borderBottom: isActive ? '2px solid var(--color-text-primary)' : '2px solid transparent',
-    background: 'transparent',
-    outline: 'none',
-    boxShadow: 'none',
-    transition: 'all 0.2s',
 });
 
 const ProfileLoadingOverlay = ({ label }: { label: string }) => (
@@ -573,22 +558,23 @@ export default function SimpleWebApp() {
                                                 display: 'flex',
                                                 justifyContent: 'space-between',
                                                 alignItems: 'flex-end',
-                                                gap: 12,
+                                                flexWrap: 'wrap',
+                                                columnGap: 12,
+                                                rowGap: 8,
                                                 borderBottom: '1px solid var(--color-border)',
                                                 paddingBottom: 0,
                                                 minWidth: 0,
                                             }}
                                         >
                                             {mainTab === 'DASHBOARD' ? (
-                                                <div style={{ display: 'flex', gap: 5, minWidth: 0, flexWrap: 'wrap' }}>
+                                                <div className="mode-filters">
                                                     {(['BR', 'RANKED', 'TRIO', 'DUO'] as const).map((tab) => (
                                                         <button
                                                             key={tab}
                                                             type="button"
-                                                            className="btn-tab"
+                                                            className={`mode-filter${activeTab === tab ? ' is-active' : ''}`}
                                                             onMouseDown={(e) => e.preventDefault()}
                                                             onClick={() => setActiveTab(tab)}
-                                                            style={getTabStyle(activeTab === tab)}
                                                         >
                                                             {t(`statistics.modes.${tab.toLowerCase()}`)}
                                                         </button>
@@ -770,188 +756,86 @@ export default function SimpleWebApp() {
                                                                 </svg>
                                                             </span>
                                                         )}
-                                                        <div
-                                                            style={{
-                                                                background: 'var(--color-bg-card)',
-                                                                borderRadius: '8px',
-                                                                overflow: 'hidden',
-                                                                boxShadow: '0 2px 5px rgba(0,0,0,0.2)',
-                                                                border: '1px solid var(--color-border)',
-                                                            }}
-                                                        >
+                                                        <div className="mr-card">
                                                             <div
+                                                                className="mr-head"
+                                                                role="button"
+                                                                tabIndex={0}
+                                                                aria-expanded={isExpanded}
                                                                 onClick={() => handleMatchToggle(matchId)}
-                                                                style={{
-                                                                    display: 'flex',
-                                                                    alignItems: 'center',
-                                                                    padding: isNarrowLayout ? '12px 12px' : '15px 20px',
-                                                                    cursor: 'pointer',
-                                                                    borderLeft: `6px solid ${isIncomplete ? 'var(--color-warning)' : getRankColor(displayRank)}`,
-                                                                    background: isExpanded ? 'var(--color-bg-card-hover)' : 'var(--color-bg-card)',
-                                                                    transition: 'background 0.2s',
-                                                                    minWidth: 0,
-                                                                    gap: isNarrowLayout ? '10px' : undefined,
+                                                                onKeyDown={(event) => {
+                                                                    if (event.key === 'Enter' || event.key === ' ') {
+                                                                        event.preventDefault();
+                                                                        handleMatchToggle(matchId);
+                                                                    }
                                                                 }}
+                                                                style={isNarrowLayout ? { padding: '12px', gap: '12px' } : undefined}
                                                             >
-                                                                <div
-                                                                    style={{
-                                                                        position: 'relative',
-                                                                        width: isNarrowLayout ? '42px' : '50px',
-                                                                        height: isNarrowLayout ? '42px' : '50px',
-                                                                        marginRight: isNarrowLayout ? 0 : '20px',
-                                                                        flexShrink: 0,
-                                                                    }}
+                                                                <span
+                                                                    className={
+                                                                        isIncomplete
+                                                                            ? 'mr-place is-incomplete'
+                                                                            : displayRank === 1
+                                                                                ? 'mr-place is-first'
+                                                                                : Number(displayRank) >= 2 && Number(displayRank) <= 5
+                                                                                    ? 'mr-place is-top5'
+                                                                                    : 'mr-place'
+                                                                    }
+                                                                    style={isNarrowLayout ? { width: '32px', height: '32px' } : undefined}
                                                                 >
-                                                                    <div
-                                                                        style={{
-                                                                            width: '100%',
-                                                                            height: '100%',
-                                                                            borderRadius: '10px',
-                                                                            background: 'var(--color-bg-sub-header)',
-                                                                            overflow: 'hidden',
-                                                                            border: '2px solid var(--color-border-light)',
+                                                                    {isIncomplete || !displayRank ? '–' : displayRank}
+                                                                </span>
+                                                                <div
+                                                                    className="mr-legend"
+                                                                    style={isNarrowLayout ? { width: '32px', height: '32px' } : undefined}
+                                                                >
+                                                                    <img
+                                                                        src={`/images/${legendFile}.png`}
+                                                                        alt={match.legend || '?'}
+                                                                        onError={(e) => {
+                                                                            (e.target as HTMLImageElement).src = '/images/unknown.png';
                                                                         }}
-                                                                    >
-                                                                        <img
-                                                                            src={`/images/${legendFile}.png`}
-                                                                            alt={match.legend || '?'}
-                                                                            style={{ width: '100%', height: '100%', objectFit: 'cover', transform: 'scale(1.1)' }}
-                                                                            onError={(e) => {
-                                                                                (e.target as HTMLImageElement).src = '/images/unknown.png';
-                                                                            }}
-                                                                        />
+                                                                    />
+                                                                </div>
+                                                                <div className="mr-meta">
+                                                                    <div className="mr-map" title={normalizeMapDisplayName(match.map)}>
+                                                                        {normalizeMapDisplayName(match.map)}
                                                                     </div>
-                                                                    <div
-                                                                        style={{
-                                                                            position: 'absolute',
-                                                                            top: 0,
-                                                                            left: 0,
-                                                                            background: 'color-mix(in srgb, var(--color-bg-deep) 80%, transparent)',
-                                                                            color: 'var(--color-text-secondary)',
-                                                                            fontSize: '9px',
-                                                                            padding: '2px 4px',
-                                                                            borderBottomRightRadius: '5px',
-                                                                            fontWeight: 'bold',
-                                                                            lineHeight: '1',
-                                                                            whiteSpace: 'nowrap',
-                                                                            pointerEvents: 'none',
-                                                                        }}
-                                                                    >
+                                                                    <div className="mr-sub">
+                                                                        <span style={{ color: modeColor }}>{gameMode}</span>
+                                                                        {' · '}
                                                                         {timeLabel}
                                                                     </div>
                                                                 </div>
-
-                                                                <div
-                                                                    style={{
-                                                                        flex: 1,
-                                                                        display: 'grid',
-                                                                        gridTemplateColumns: isNarrowLayout
-                                                                            ? 'minmax(0, 0.55fr) minmax(0, 1.15fr) minmax(0, 1.35fr) minmax(0, 0.95fr) minmax(0, 0.85fr)'
-                                                                            : 'minmax(0, 0.7fr) minmax(0, 1.1fr) minmax(0, 1.35fr) repeat(4, minmax(0, 1fr))',
-                                                                        gap: isNarrowLayout ? '6px' : '10px',
-                                                                        alignItems: 'center',
-                                                                        minWidth: 0,
-                                                                    }}
-                                                                >
-                                                                    <div style={{ minWidth: 0 }}>
-                                                                        <div style={{ fontSize: '10px', color: 'var(--color-text-muted)' }}>{t('match.rank')}</div>
-                                                                        <div
-                                                                            style={{
-                                                                                fontWeight: 'bold',
-                                                                                fontSize: isNarrowLayout ? '14px' : '16px',
-                                                                                color: isIncomplete ? 'var(--color-text-faint)' : 'var(--color-text-primary)',
-                                                                            }}
-                                                                        >
-                                                                            {isIncomplete || displayRank == null || displayRank === '' ? '-' : `#${displayRank}`}
-                                                                        </div>
-                                                                    </div>
-                                                                    <div style={{ minWidth: 0 }}>
-                                                                        <div style={{ fontSize: '10px', color: 'var(--color-text-muted)' }}>{t('match.gamemode')}</div>
-                                                                        <div
-                                                                            style={{
-                                                                                fontWeight: 'bold',
-                                                                                fontSize: isNarrowLayout ? '12px' : '14px',
-                                                                                color: modeColor,
-                                                                                textTransform: 'uppercase',
-                                                                                whiteSpace: 'nowrap',
-                                                                                overflow: 'hidden',
-                                                                                textOverflow: 'ellipsis',
-                                                                            }}
-                                                                            title={gameMode}
-                                                                        >
-                                                                            {gameMode}
-                                                                        </div>
-                                                                    </div>
-                                                                    <div style={{ overflow: 'hidden', minWidth: 0 }}>
-                                                                        <div style={{ fontSize: '10px', color: 'var(--color-text-muted)' }}>{t('match.map')}</div>
-                                                                        <div
-                                                                            style={{
-                                                                                fontWeight: 'bold',
-                                                                                color: 'var(--color-text-dim)',
-                                                                                fontSize: isNarrowLayout ? '12px' : '14px',
-                                                                                whiteSpace: 'nowrap',
-                                                                                overflow: 'hidden',
-                                                                                textOverflow: 'ellipsis',
-                                                                                maxWidth: '100%',
-                                                                            }}
-                                                                            title={normalizeMapDisplayName(match.map)}
-                                                                        >
-                                                                            {normalizeMapDisplayName(match.map)}
-                                                                        </div>
-                                                                    </div>
-                                                                    <div style={{ minWidth: 0 }}>
-                                                                        <div style={{ fontSize: '10px', color: 'var(--color-text-muted)' }}>{t('match.damage')}</div>
-                                                                        <div
-                                                                            style={{
-                                                                                fontWeight: 'bold',
-                                                                                color: isIncomplete ? 'var(--color-text-faint)' : 'var(--color-danger)',
-                                                                                fontSize: isNarrowLayout ? '14px' : '16px',
-                                                                            }}
-                                                                        >
-                                                                            {isIncomplete || match.damage == null ? '-' : Math.round(match.damage)}
-                                                                        </div>
-                                                                    </div>
-                                                                    <div style={{ minWidth: 0 }}>
-                                                                        <div style={{ fontSize: '10px', color: 'var(--color-text-muted)' }}>{t('match.kills')}</div>
-                                                                        <div
-                                                                            style={{
-                                                                                fontWeight: 'bold',
-                                                                                color: isIncomplete ? 'var(--color-text-faint)' : 'var(--color-text-primary)',
-                                                                                fontSize: isNarrowLayout ? '14px' : '16px',
-                                                                            }}
-                                                                        >
-                                                                            {formatStat(match.kills)}
-                                                                        </div>
-                                                                    </div>
-                                                                    {!isNarrowLayout && (
-                                                                        <>
-                                                                            <div style={{ minWidth: 0 }}>
-                                                                                <div style={{ fontSize: '10px', color: 'var(--color-text-muted)' }}>{t('match.assists')}</div>
-                                                                                <div style={{ fontWeight: 'bold', color: isIncomplete ? 'var(--color-text-faint)' : 'var(--color-text-primary)', fontSize: '16px' }}>
-                                                                                    {formatStat(match.assists)}
-                                                                                </div>
-                                                                            </div>
-                                                                            <div style={{ minWidth: 0 }}>
-                                                                                <div style={{ fontSize: '10px', color: 'var(--color-text-muted)' }}>{t('match.knocks')}</div>
-                                                                                <div style={{ fontWeight: 'bold', color: isIncomplete ? 'var(--color-text-faint)' : 'var(--color-text-primary)', fontSize: '16px' }}>
-                                                                                    {formatStat(match.knocks)}
-                                                                                </div>
-                                                                            </div>
-                                                                        </>
-                                                                    )}
+                                                                <div className="mr-stat" style={isNarrowLayout ? { width: '56px' } : undefined}>
+                                                                    <span className="mr-label">{t('match.damage')}</span>
+                                                                    <span className="mr-value" style={isIncomplete ? { color: 'var(--color-text-faint)' } : undefined}>
+                                                                        {isIncomplete || match.damage == null ? '-' : Math.round(match.damage)}
+                                                                    </span>
                                                                 </div>
-                                                                <div
-                                                                    style={{
-                                                                        fontSize: '12px',
-                                                                        color: 'var(--color-text-faint)',
-                                                                        marginLeft: '10px',
-                                                                        flexShrink: 0,
-                                                                        transition: 'transform 0.3s',
-                                                                        transform: isExpanded ? 'rotate(180deg)' : 'rotate(0deg)',
-                                                                    }}
-                                                                >
-                                                                    ▼
+                                                                <div className="mr-stat" style={isNarrowLayout ? { width: '56px' } : undefined}>
+                                                                    <span className="mr-label">{t('match.kills')}</span>
+                                                                    <span className="mr-value" style={isIncomplete ? { color: 'var(--color-text-faint)' } : undefined}>
+                                                                        {formatStat(match.kills)}
+                                                                    </span>
                                                                 </div>
+                                                                {!isNarrowLayout && (
+                                                                    <>
+                                                                        <div className="mr-stat">
+                                                                            <span className="mr-label">{t('match.assists')}</span>
+                                                                            <span className="mr-value" style={isIncomplete ? { color: 'var(--color-text-faint)' } : undefined}>
+                                                                                {formatStat(match.assists)}
+                                                                            </span>
+                                                                        </div>
+                                                                        <div className="mr-stat">
+                                                                            <span className="mr-label">{t('match.knocks')}</span>
+                                                                            <span className="mr-value" style={isIncomplete ? { color: 'var(--color-text-faint)' } : undefined}>
+                                                                                {formatStat(match.knocks)}
+                                                                            </span>
+                                                                        </div>
+                                                                    </>
+                                                                )}
+                                                                <LuChevronDown className="mr-chevron" size={16} />
                                                             </div>
 
                                                             <div className={`match-accordion ${isExpanded ? 'open' : ''}`}>
