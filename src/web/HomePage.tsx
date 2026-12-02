@@ -1,9 +1,8 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import { LuHistory, LuSearch } from 'react-icons/lu';
-import AppSelect from '../components/AppSelect';
-import { APP_LANGUAGES } from '../constants/languages';
+import { LuHistory, LuLoaderCircle, LuSearch } from 'react-icons/lu';
 import type { RecentSearchProfile } from '../utils/recentSearches';
+import { SiteNavEnd, SiteNavMenu } from './SiteNav';
 import './home.css';
 
 type HomePageProps = {
@@ -29,7 +28,7 @@ export default function HomePage({
     onSelectRecent,
     onOpenTierList,
 }: HomePageProps) {
-    const { t, i18n } = useTranslation();
+    const { t } = useTranslation();
     const inputRef = useRef<HTMLInputElement>(null);
     const [query, setQuery] = useState('');
     const recentItems = recent.slice(0, 5);
@@ -55,26 +54,22 @@ export default function HomePage({
     return (
         <section className="home">
             <header className="home-top">
-                <AppSelect
-                    sizeVariant="sm"
-                    value={i18n.language}
-                    onChange={(e) => {
-                        const newLang = e.target.value;
-                        void i18n.changeLanguage(newLang);
-                        localStorage.setItem('app_language', newLang);
-                    }}
-                    title="Select Language"
-                >
-                    {APP_LANGUAGES.map(({ code, label }) => (
-                        <option key={code} value={code}>{label}</option>
-                    ))}
-                </AppSelect>
+                <SiteNavMenu active="search" onSelectSearch={() => inputRef.current?.focus()} onSelectTierTable={onOpenTierList} />
+                <SiteNavEnd />
             </header>
 
             <main className="home-main">
                 <div className="brand">
                     <img src="/brand/apextrace-mark-192.png" alt="" width={72} height={72} />
-                    <span>ApexTrace</span>
+                    <span className="brand-name">ApexTrace</span>
+                    <span className="brand-by">
+                        by
+                        <svg viewBox="0 0 64 64" width={13} height={13} aria-hidden>
+                            <path d="M48 15H16L48 49H16" fill="none" stroke="currentColor" strokeWidth={8} strokeLinecap="square" strokeLinejoin="bevel" />
+                            <circle cx={16} cy={49} r={8} fill="#F2A42E" />
+                        </svg>
+                        SiNiz Lab
+                    </span>
                 </div>
 
                 <form role="search" onSubmit={handleSubmit}>
@@ -87,17 +82,14 @@ export default function HomePage({
                             onChange={(event) => setQuery(event.target.value)}
                             placeholder={t('home.placeholder', { defaultValue: 'Player name' })}
                             aria-label={t('home.searchLabel', { defaultValue: 'Search Apex Legends player' })}
+                            enterKeyHint="search"
                             disabled={isSearching}
                         />
-                        <span className="kbd" aria-hidden>/</span>
-                    </div>
-                    <div className="actions">
-                        <button className="btn" type="submit" disabled={isSearching}>
-                            {t('home.search', { defaultValue: 'Search' })}
-                        </button>
-                        <button className="btn" type="button" onClick={onOpenTierList} disabled={isSearching}>
-                            {t('nav.tierTable')}
-                        </button>
+                        {isSearching ? (
+                            <LuLoaderCircle className="search-spin" size={18} aria-hidden />
+                        ) : (
+                            <span className="kbd" aria-hidden>/</span>
+                        )}
                     </div>
                 </form>
 
@@ -129,10 +121,9 @@ export default function HomePage({
             </main>
 
             <footer className="home-foot">
-                <span>{t('home.footer', { defaultValue: 'Apex Legends match tracker by SiNiz Lab' })}</span>
+                <span>© 2026 SiNiz Lab</span>
                 <nav>
                     <a href="https://sinizlab.com/privacy/">Privacy</a>
-                    <a href="https://sinizlab.com/">SiNiz Lab</a>
                 </nav>
             </footer>
         </section>

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { FaSync } from 'react-icons/fa';
-import { LuChartLine, LuChevronDown, LuLink, LuList, LuTable } from 'react-icons/lu';
+import { LuChartLine, LuChevronDown, LuLink, LuList } from 'react-icons/lu';
 import InlineProfileSection from '../components/InlineProfileSection';
 import MapVisualizer from '../components/MapVisualizer';
 import CombatLog from '../components/CombatLog';
@@ -9,12 +9,12 @@ import MatchDetailTabs, { MatchLoadoutPanel, MatchStatsPanel } from '../componen
 import StatisticsTab from '../components/StatisticsTab';
 import TierTableTab from '../components/TierTableTab';
 import PlayerSelectionModal from '../components/PlayerSelectionModal';
-import AppSelect from '../components/AppSelect';
 import SearchBar from '../components/SearchBar';
 import HomePage from './HomePage';
+import { navigateTo, parseRoute, routeToHash } from './routes';
+import { SiteNavEnd, SiteNavMenu } from './SiteNav';
 import './playerShell.css';
 import './matchRow.css';
-import { APP_LANGUAGES } from '../constants/languages';
 import { CONTENT_MAX_WIDTH, NARROW_LAYOUT_WIDTH } from '../hooks/useWindowAutoResize';
 import { isIncompleteMatchStats } from '../utils/match';
 import type { Match } from '../types';
@@ -42,7 +42,7 @@ import {
 } from '../utils/recentSearches';
 import WebAdRail, { WEB_ADS_MIN_VIEWPORT } from './WebAdRail';
 
-const WEB_NAV_TABS = ['DASHBOARD', 'STATISTICS', 'TIER_TABLE'] as const;
+const WEB_NAV_TABS = ['DASHBOARD', 'STATISTICS'] as const;
 const MATCHES_PER_PAGE = 20;
 /** Phone breakpoint, same as the 640px media query in playerShell.css. */
 const PHONE_LAYOUT_MAX_WIDTH = 640;
@@ -78,12 +78,6 @@ const emptyUser = (defaultName: string): WebUser => ({
     avatar: null,
 });
 
-const parseUidFromHash = (): string | null => {
-    const hash = window.location.hash || '';
-    const match = hash.match(/^#\/player\/([^/?]+)/);
-    return match ? decodeURIComponent(match[1]) : null;
-};
-
 const toCandidate = (uid: string, stats: RemoteUserStats | null): SearchCandidate => ({
     uid,
     name: stats?.name || uid,
@@ -116,7 +110,7 @@ const ProfileLoadingOverlay = ({ label }: { label: string }) => (
 );
 
 export default function SimpleWebApp() {
-    const { t, i18n } = useTranslation();
+    const { t } = useTranslation();
     const mainScrollRef = useRef<HTMLDivElement>(null);
 
     const [seasons, setSeasons] = useState<SeasonConfig[]>(FALLBACK_SEASONS);
@@ -126,7 +120,9 @@ export default function SimpleWebApp() {
         () => resolveCurrentSeasonId(FALLBACK_SEASONS) ?? FALLBACK_SEASONS[0].id,
     );
     const [wholeSeason, setWholeSeason] = useState<boolean>(readWholeSeason);
-    const [mainTab, setMainTab] = useState('DASHBOARD');
+    const [mainTab, setMainTab] = useState(() => (parseRoute(window.location.hash).view === 'tierTable' ? 'TIER_TABLE' : 'DASHBOARD'));
+    const loadedUidRef = useRef<string | null>(null);
+    const mainTabRef = useRef(mainTab);
     const [activeTab, setActiveTab] = useState('BR');
     const [currentPage, setCurrentPage] = useState(1);
     const [expandedMatchIds, setExpandedMatchIds] = useState<string[]>([]);
@@ -175,12 +171,12 @@ export default function SimpleWebApp() {
         setUser((prev) => (prev.uid ? prev : emptyUser(t('search.defaultName'))));
     }, [t]);
 
-    const loadPlayer = async (candidate: SearchCandidate, updateHash = true) => {
+    const loadPlayer = async (candidate: SearchCandidate, updateHash = true, tab: 'DASHBOARD' | 'STATISTICS' = 'DASHBOARD') => {
         setIsProfileLoading(true);
         setStatusMessage('');
         setExpandedMatchIds([]);
         setCurrentPage(1);
-        setMainTab('DASHBOARD');
+        setMainTab(tab);
         try {
             const [stats, playerHistory] = await Promise.all([
                 fetchUserStatsByUid(candidate.uid),
@@ -198,6 +194,7 @@ export default function SimpleWebApp() {
                 avatar: stats?.avatar,
             });
             setHistory(playerHistory);
+            loadedUidRef.current = candidate.uid;
             setCandidates([]);
             setRecentSearches(pushRecentSearch('web', {
                 uid: candidate.uid,
@@ -209,7 +206,7 @@ export default function SimpleWebApp() {
                 legend: stats?.legend || candidate.legend || 'unknown',
             }));
             if (updateHash) {
-                window.history.replaceState(null, '', `#/player/${encodeURIComponent(candidate.uid)}`);
+                navigateTo({ view: tab === 'STATISTICS' ? 'statistics' : 'history', uid: candidate.uid }, 'push');
             }
         } catch {
             setStatusMessage(t('search.failedLoad', { defaultValue: 'Failed to load player data.' }));
@@ -245,13 +242,46 @@ export default function SimpleWebApp() {
     };
 
     useEffect(() => {
-        const loadFromHash = async () => {
-            const uid = parseUidFromHash();
-            if (!uid) return;
+        mainTabRef.current = mainTab;
+    }, [mainTab]);
+
+    const resetHomeState = () => {
+        setUser(emptyUser(t('search.defaultName')));
+        setHistory([]);
+        setCandidates([]);
+        setStatusMessage('');
+        setExpandedMatchIds([]);
+        setMainTab('DASHBOARD');
+        loadedUidRef.current = null;
+    };
+
+    const goHome = () => {
+        resetHomeState();
+        navigateTo({ view: 'home' }, 'push');
+    };
+
+    useEffect(() => {
+        const applyRoute = async () => {
+            const route = parseRoute(window.location.hash);
+            if (route.view === 'home') {
+                if (loadedUidRef.current !== null || mainTabRef.current === 'TIER_TABLE') {
+                    resetHomeState();
+                }
+                return;
+            }
+            if (route.view === 'tierTable') {
+                setMainTab('TIER_TABLE');
+                return;
+            }
+            const tab = route.view === 'statistics' ? 'STATISTICS' : 'DASHBOARD';
+            if (route.uid === loadedUidRef.current) {
+                setMainTab(tab);
+                return;
+            }
             setIsSearching(true);
             try {
-                const stats = await fetchUserStatsByUid(uid);
-                await loadPlayer(toCandidate(uid, stats), false);
+                // loadPlayer fetches stats and history in parallel and prefers the fetched stats.
+                await loadPlayer(toCandidate(route.uid, null), false, tab);
             } catch {
                 setStatusMessage(t('search.failedLoad', { defaultValue: 'Failed to load player from URL.' }));
             } finally {
@@ -259,9 +289,16 @@ export default function SimpleWebApp() {
             }
         };
 
-        void loadFromHash();
+        if (/^#\/player\//.test(window.location.hash)) {
+            const route = parseRoute(window.location.hash);
+            if (route.view === 'history') {
+                navigateTo(route, 'replace');
+            }
+        }
+
+        void applyRoute();
         const onHashChange = () => {
-            void loadFromHash();
+            void applyRoute();
         };
         window.addEventListener('hashchange', onHashChange);
         return () => window.removeEventListener('hashchange', onHashChange);
@@ -323,7 +360,7 @@ export default function SimpleWebApp() {
 
     const handleCopyProfileLink = async () => {
         if (!user.uid) return;
-        const link = `${window.location.origin}${window.location.pathname}#/player/${user.uid}`;
+        const link = `${window.location.origin}${window.location.pathname}${routeToHash({ view: mainTab === 'STATISTICS' ? 'statistics' : 'history', uid: user.uid })}`;
         try {
             await navigator.clipboard.writeText(link);
             setCopied(true);
@@ -342,20 +379,10 @@ export default function SimpleWebApp() {
             rank_score: user.rankScore,
             level: user.level,
             legend: user.legend,
-        }, false);
+        }, false, mainTab === 'STATISTICS' ? 'STATISTICS' : 'DASHBOARD');
     };
 
-    const goHome = () => {
-        setUser(emptyUser(t('search.defaultName')));
-        setHistory([]);
-        setCandidates([]);
-        setStatusMessage('');
-        setExpandedMatchIds([]);
-        setMainTab('DASHBOARD');
-        window.history.replaceState(null, '', window.location.pathname + window.location.search);
-    };
-
-    const showHome = !user.uid && !isProfileLoading && mainTab === 'DASHBOARD' && !parseUidFromHash();
+    const showHome = !user.uid && !isProfileLoading && mainTab === 'DASHBOARD' && parseRoute(window.location.hash).view === 'home';
 
     const candidateModal = candidates.length > 0 && (
         <PlayerSelectionModal
@@ -388,7 +415,10 @@ export default function SimpleWebApp() {
                             legend: profile.legend,
                         });
                     }}
-                    onOpenTierList={() => setMainTab('TIER_TABLE')}
+                    onOpenTierList={() => {
+                        setMainTab('TIER_TABLE');
+                        navigateTo({ view: 'tierTable' }, 'push');
+                    }}
                 />
                 {candidateModal}
             </>
@@ -425,6 +455,7 @@ export default function SimpleWebApp() {
                         <img src="/brand/apextrace-mark-192.png" alt="" width={28} height={28} />
                         ApexTrace
                     </button>
+                    <SiteNavMenu active={mainTab === 'TIER_TABLE' ? 'tierTable' : 'search'} onSelectSearch={goHome} onSelectTierTable={() => { setMainTab('TIER_TABLE'); navigateTo({ view: 'tierTable' }, 'push'); }} />
                     <div className="shell-search">
                         <SearchBar
                             onSearch={(q) => void handleSearch(q)}
@@ -458,33 +489,17 @@ export default function SimpleWebApp() {
                                 {copied ? t('controls.copied', { defaultValue: 'Copied' }) : t('controls.copyLink', { defaultValue: 'Link' })}
                             </button>
                         )}
-                        <AppSelect
-                            sizeVariant="sm"
-                            value={i18n.language}
-                            onChange={(e) => {
-                                const newLang = e.target.value;
-                                void i18n.changeLanguage(newLang);
-                                localStorage.setItem('app_language', newLang);
-                            }}
-                            title="Select Language"
-                        >
-                            {APP_LANGUAGES.map(({ code, label }) => (
-                                <option key={code} value={code}>{label}</option>
-                            ))}
-                        </AppSelect>
+                        <SiteNavEnd />
                     </div>
                 </div>
             </div>
+            {mainTab !== 'TIER_TABLE' && (
             <div className="shell-tabs" role="tablist">
                 <div className="shell-tabs-inner">
                     {WEB_NAV_TABS.map((id) => {
                         const selected = mainTab === id;
-                        const Icon = id === 'DASHBOARD' ? LuList : id === 'STATISTICS' ? LuChartLine : LuTable;
-                        const label = id === 'DASHBOARD'
-                            ? t('nav.matchHistory')
-                            : id === 'STATISTICS'
-                                ? t('nav.statistics')
-                                : t('nav.tierTable');
+                        const Icon = id === 'DASHBOARD' ? LuList : LuChartLine;
+                        const label = id === 'DASHBOARD' ? t('nav.matchHistory') : t('nav.statistics');
                         return (
                             <button
                                 key={id}
@@ -492,7 +507,12 @@ export default function SimpleWebApp() {
                                 role="tab"
                                 aria-selected={selected}
                                 className={selected ? 'shell-tab is-active' : 'shell-tab'}
-                                onClick={() => setMainTab(id)}
+                                onClick={() => {
+                                    setMainTab(id);
+                                    if (user.uid) {
+                                        navigateTo({ view: id === 'STATISTICS' ? 'statistics' : 'history', uid: user.uid }, 'push');
+                                    }
+                                }}
                             >
                                 <Icon size={18} />
                                 {label}
@@ -501,6 +521,7 @@ export default function SimpleWebApp() {
                     })}
                 </div>
             </div>
+            )}
 
             <div style={{ flex: 1, display: 'flex', overflow: 'hidden', position: 'relative' }}>
                 {showSideAds && <WebAdRail side="left" />}

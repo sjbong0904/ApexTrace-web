@@ -216,6 +216,19 @@
     display: contents;
   }
 
+  .shell-logo {
+    order: 0;
+  }
+
+  .shell-actions {
+    order: 1;
+  }
+
+  .shell-bar .site-nav-menu {
+    order: 2;
+    flex-basis: 100%;
+  }
+
   .shell-search {
     order: 3;
     flex-basis: 100%;
