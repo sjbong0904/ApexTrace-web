@@ -1,0 +1,88 @@
+import { useTranslation } from 'react-i18next';
+import { LuDownload, LuSearch, LuTable } from 'react-icons/lu';
+import AppSelect from '../components/AppSelect';
+import { APP_LANGUAGES } from '../constants/languages';
+import './siteNav.css';
+
+export const OVERWOLF_STORE_URL = '';
+
+export function SiteNavMenu({
+    active,
+    onSelectSearch,
+    onSelectTierTable,
+}: {
+    active: 'search' | 'tierTable';
+    onSelectSearch: () => void;
+    onSelectTierTable: () => void;
+}) {
+    const { t } = useTranslation();
+
+    return (
+        <nav className="site-nav-menu" aria-label="Main">
+            <button
+                type="button"
+                className={active === 'search' ? 'site-nav-link is-active' : 'site-nav-link'}
+                aria-current={active === 'search' ? 'page' : undefined}
+                onClick={onSelectSearch}
+            >
+                <LuSearch size={16} aria-hidden />
+                {t('home.search', { defaultValue: 'Search' })}
+            </button>
+            <button
+                type="button"
+                className={active === 'tierTable' ? 'site-nav-link is-active' : 'site-nav-link'}
+                aria-current={active === 'tierTable' ? 'page' : undefined}
+                onClick={onSelectTierTable}
+            >
+                <LuTable size={16} aria-hidden />
+                {t('nav.tierTable')}
+            </button>
+        </nav>
+    );
+}
+
+export function SiteNavEnd() {
+    const { t, i18n } = useTranslation();
+    const downloadLabel = t('nav.downloadApp', { defaultValue: 'Download app' });
+
+    return (
+        <div className="site-nav-end">
+            {OVERWOLF_STORE_URL !== '' ? (
+                <a
+                    className="site-nav-download"
+                    href={OVERWOLF_STORE_URL}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label={downloadLabel}
+                >
+                    <LuDownload size={16} aria-hidden />
+                    <span className="site-nav-download-label">{downloadLabel}</span>
+                </a>
+            ) : (
+                <span
+                    className="site-nav-download is-pending"
+                    aria-disabled="true"
+                    title={t('nav.downloadSoon', { defaultValue: 'Coming soon' })}
+                    aria-label={downloadLabel}
+                >
+                    <LuDownload size={16} aria-hidden />
+                    <span className="site-nav-download-label">{downloadLabel}</span>
+                </span>
+            )}
+            <AppSelect
+                sizeVariant="sm"
+                value={i18n.language}
+                onChange={(e) => {
+                    const newLang = e.target.value;
+                    void i18n.changeLanguage(newLang);
+                    localStorage.setItem('app_language', newLang);
+                }}
+                title="Select Language"
+            >
+                {APP_LANGUAGES.map(({ code, label }) => (
+                    <option key={code} value={code}>{label}</option>
+                ))}
+            </AppSelect>
+        </div>
+    );
+}
