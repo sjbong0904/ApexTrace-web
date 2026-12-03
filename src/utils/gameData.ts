@@ -12,12 +12,12 @@ export const AMMO_COLORS: Record<string, string> = {
 export const TARGET_MAPS = ["World's Edge", "Kings Canyon", "Olympus", "Storm Point", "Broken Moon", "E-District"];
 
 export const MAP_THUMBNAILS: Record<string, string> = {
-    "World's Edge": "thumbnail-worlds_edge.png",
-    "Kings Canyon": "thumbnail-kings_canyon.png",
-    "Olympus": "thumbnail-olympus.png",
-    "Storm Point": "thumbnail-storm_point.png",
-    "Broken Moon": "thumbnail-broken_moon.png",
-    "E-District": "thumbnail-e-district.png"
+    "World's Edge": "thumbnail-worlds_edge.webp",
+    "Kings Canyon": "thumbnail-kings_canyon.webp",
+    "Olympus": "thumbnail-olympus.webp",
+    "Storm Point": "thumbnail-storm_point.webp",
+    "Broken Moon": "thumbnail-broken_moon.webp",
+    "E-District": "thumbnail-e-district.webp"
 };
 
 export const LEGENDS_LIST = [
