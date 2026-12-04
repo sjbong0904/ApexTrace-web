@@ -1,0 +1,13 @@
+{
+  "$schema": "https://raw.githubusercontent.com/googleapis/release-please/main/schemas/config.json",
+  "last-release-sha": "9e4a91d06ed7014d078cb03c08083c68b4c672ba",
+  "packages": {
+    ".": {
+      "release-type": "node",
+      "package-name": "apextrace-web",
+      "include-component-in-tag": false,
+      "bump-minor-pre-major": true,
+      "bump-patch-for-minor-pre-major": true
+    }
+  }
+}

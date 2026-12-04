@@ -29,6 +29,10 @@ Repository secrets used by the workflow:
 
 `src/lib/supabase.ts` contains the Supabase anon key. It is the public client key that ships in the browser bundle; row-level security decides what it can read.
 
+## Planning and releases
+
+Work is tracked in GitHub Issues, grouped into one Milestone per version. Versions, `CHANGELOG.md` and GitHub Releases come from release-please, so commit subjects start with `feat:`, `fix:`, `docs:` and so on. See [`docs/`](docs/README.md), in particular [`docs/releasing.md`](docs/releasing.md).
+
 ## Layout
 
 | Path | Role |
