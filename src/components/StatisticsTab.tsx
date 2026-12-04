@@ -96,7 +96,7 @@ const MAP_IMAGE_BASE = '/images/';
 const toCssUrl = (url: string) => `url("${encodeURI(url)}")`;
 
 const getMapThumbnailUrl = (mapName: string) =>
-    `${MAP_IMAGE_BASE}${MAP_THUMBNAILS[mapName] || 'thumbnail-kings_canyon.png'}`;
+    `${MAP_IMAGE_BASE}${MAP_THUMBNAILS[mapName] || 'thumbnail-kings_canyon.webp'}`;
 
 const mapBreakdownTableStyle: React.CSSProperties = {
     width: '100%',
@@ -2952,7 +2952,7 @@ const LegendOverviewPanel = ({
 };
 
 function MapSelectChip({ mapName, selected, onSelect }: { mapName: string; selected: boolean; onSelect: () => void }) {
-    const bg = useLocalImage(`${MAP_IMAGE_BASE}${MAP_THUMBNAILS[mapName] || 'thumbnail-kings_canyon.png'}`);
+    const bg = useLocalImage(`${MAP_IMAGE_BASE}${MAP_THUMBNAILS[mapName] || 'thumbnail-kings_canyon.webp'}`);
     return (
         <button
             type="button"

@@ -3,11 +3,25 @@ import { useEffect, useState, type ReactNode } from 'react';
 /** App-facing path. The files are not in the package; they are saved under Overwolf app data after download. */
 export const LOCAL_IMAGE_ROOT = '/images';
 
-/** Source of truth. A file that is not on disk yet is downloaded from here once. */
+/**
+ * Source of truth. A file that is not on disk yet is downloaded from here once.
+ * `images-v2` (2026-12-03) holds the compressed files and the WebP maps (docs/IMAGE-EGRESS.md).
+ * The old `images` bucket is left exactly as it was for builds up to v0.0.15.
+ */
 export const REMOTE_IMAGE_ROOT =
-    'https://ureuzkxyyozzzluzawwr.supabase.co/storage/v1/object/public/images';
+    'https://ureuzkxyyozzzluzawwr.supabase.co/storage/v1/object/public/images-v2';
 
-const REMOTE_MARKER = '/object/public/images/';
+/** Both buckets: URLs stored in the DB (`weapons.image_url`) still point at the old `images` bucket. */
+const REMOTE_MARKERS = ['/object/public/images-v2/', '/object/public/images/'];
+
+/** File path inside either image bucket, or null when this is not a bucket URL. */
+function bucketFileOf(url: string): string | null {
+    for (const marker of REMOTE_MARKERS) {
+        const at = url.indexOf(marker);
+        if (at >= 0) return decodeURIComponent(url.slice(at + marker.length));
+    }
+    return null;
+}
 
 const memory = new Map<string, string>();
 /** 1×1 transparent gif. Used so a missing `/images/` file never paints the broken-image icon. */
@@ -32,10 +46,7 @@ function cleanFile(file: string): string {
 export function localImageUrl(fileOrUrl: string): string {
     if (!fileOrUrl) return fileOrUrl;
     if (fileOrUrl.startsWith(`${LOCAL_IMAGE_ROOT}/`)) return fileOrUrl;
-    const marker = fileOrUrl.indexOf(REMOTE_MARKER);
-    const file = marker >= 0
-        ? decodeURIComponent(fileOrUrl.slice(marker + REMOTE_MARKER.length))
-        : cleanFile(fileOrUrl);
+    const file = bucketFileOf(fileOrUrl) ?? cleanFile(fileOrUrl);
     if (file.startsWith('http://') || file.startsWith('https://')) return fileOrUrl;
     return `${LOCAL_IMAGE_ROOT}/${file}`;
 }
@@ -51,15 +62,12 @@ export function previewImageUrl(fileOrUrl: string): string {
     return local;
 }
 
-/** Same file on Supabase. */
+/** Same file on Supabase (always the current bucket, also for old-bucket URLs). */
 export function remoteImageUrl(fileOrUrl: string): string {
     if (!fileOrUrl) return fileOrUrl;
-    const marker = fileOrUrl.indexOf(REMOTE_MARKER);
-    if (marker >= 0 && !fileOrUrl.startsWith(LOCAL_IMAGE_ROOT)) return fileOrUrl;
-
     let file = fileOrUrl;
     if (file.startsWith(`${LOCAL_IMAGE_ROOT}/`)) file = file.slice(LOCAL_IMAGE_ROOT.length + 1);
-    else if (marker >= 0) file = decodeURIComponent(file.slice(marker + REMOTE_MARKER.length));
+    else file = bucketFileOf(file) ?? file;
     file = cleanFile(file);
     if (file.startsWith('preview/')) file = file.slice('preview/'.length);
     if (file.startsWith('http://') || file.startsWith('https://')) return file;

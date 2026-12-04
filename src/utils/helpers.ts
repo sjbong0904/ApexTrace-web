@@ -1,4 +1,4 @@
-import { MAP_DATA as LOCAL_MAP_DATA, type MapConfig } from './constants';
+import { MAP_DATA as LOCAL_MAP_DATA, mapImageFile, type MapConfig } from './constants';
 import type { Season } from './match';
 
 /** Season 30 Split 1 start (World's Edge layout refresh). Fallback if seasons not loaded. */
@@ -44,9 +44,9 @@ export const resolveWorldsEdgeMapImage = (
         ? s30.startTime
         : WORLDS_EDGE_S30_START_MS;
     if (matchTimeMs != null && Number.isFinite(matchTimeMs) && matchTimeMs >= cutoff) {
-        return 'worlds_edge_s30.png';
+        return 'worlds_edge_s30.webp';
     }
-    return 'worlds_edge_s29.png';
+    return 'worlds_edge_s29.webp';
 };
 
 const isWorldsEdgeMap = (mapName: string): boolean =>
@@ -387,7 +387,8 @@ export const getMapConfig = (mapName: string, matchTimeMs?: number | null, seaso
         };
     }
 
-    return config;
+    const img = mapImageFile(config.img);
+    return img === config.img ? config : { ...config, img };
 };
 
 export const getCssPos = (x: number, y: number, mapName: string, matchTimeMs?: number | null) => {

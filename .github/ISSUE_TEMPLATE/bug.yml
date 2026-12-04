@@ -1,0 +1,27 @@
+name: 버그
+description: 사이트에서 무언가가 고장 났거나 잘못 동작함
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: 무엇이 문제인가요
+      description: 실제로 본 동작과, 대신 기대한 동작을 적어 주세요.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: 재현 방법
+      placeholder: |
+        1. https://apextrace.sinizlab.com/... 열기
+        2. ...
+  - type: input
+    id: where
+    attributes:
+      label: 기기와 브라우저
+      placeholder: 예) Windows Chrome, iPhone Safari
+  - type: textarea
+    id: notes
+    attributes:
+      label: 스크린샷이나 메모
