@@ -1,13 +1,13 @@
 # Changelog
 
-Entries from 0.2.0 on are written by release-please from commit messages. See `docs/releasing.md`.
+0.2.0부터의 항목은 release-please가 커밋 메시지로 작성합니다. 자세한 내용은 `docs/releasing.md`를 참고하세요.
 
 ## 0.1.0 (2026-12-03)
 
-First public version at https://apextrace.sinizlab.com.
+https://apextrace.sinizlab.com 첫 공개 버전입니다.
 
-- Search-first home page, player page with match list and match details
-- Shared site navigation (Search, Tier Table, app download) with hash routes
-- Phone layout with stacked profile cards
-- Graphite color theme, app font and favicon
-- Images served from the compressed images-v2 bucket as WebP
+- 검색 중심의 홈 화면, 매치 목록과 매치 상세를 보여 주는 플레이어 화면
+- 해시 라우트를 쓰는 공통 사이트 내비게이션 (검색, 티어표, 앱 다운로드)
+- 프로필 카드를 세로로 쌓는 휴대폰 레이아웃
+- 그래파이트 색상 테마, 앱 글꼴, 파비콘
+- 압축된 images-v2 버킷에서 WebP 이미지 제공

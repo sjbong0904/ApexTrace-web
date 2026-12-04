@@ -1,46 +1,46 @@
 ---
 name: idea
-description: Turn the owner's idea for ApexTrace web into planned GitHub issues on the project board. Use when the owner types /idea, or describes a feature, change or improvement they want ("it would be nice if...", "let's add...") without asking for it to be built right now.
+description: ApexTrace web에 대한 소유자의 아이디어를 GitHub 이슈로 정리해 프로젝트 보드에 올린다. 소유자가 /idea를 입력하거나, 당장 구현해 달라는 요청 없이 원하는 기능·변경·개선을 말할 때("~하면 좋겠어", "~를 추가하자", "it would be nice if...") 사용한다.
 ---
 
-# /idea: from idea to planned issue
+# /idea: 아이디어를 계획된 이슈로
 
-The owner gives an idea, often one line. Turn it into issues that someone could build from without asking again. Do not write code in this skill.
+소유자는 아이디어를 보통 한 줄로 말합니다. 이것을 다른 사람이 다시 묻지 않고도 구현할 수 있는 이슈로 바꿉니다. 이 스킬에서는 코드를 작성하지 않습니다.
 
-## 1. Understand
+## 1. 이해하기
 
-- Read the idea. Look at the relevant part of `src/` only as far as needed to know what exists today.
-- Search for duplicates: `gh issue list --state all --search "<keywords>"`. If one exists, show it and ask whether to update it instead.
-- Ask the owner only what you cannot decide sensibly yourself, at most three questions in one message: who it is for, what "done" looks like, and anything that would change the size of the work. Suggest a default answer for each, so the owner can just say "ok".
+- 아이디어를 읽습니다. 지금 무엇이 있는지 알 수 있을 만큼만 `src/`의 관련 부분을 살펴봅니다.
+- 중복 이슈를 검색합니다: `gh issue list --state all --search "<키워드>"`. 비슷한 이슈가 있으면 보여 주고, 새로 만드는 대신 그 이슈를 갱신할지 묻습니다.
+- 스스로 합리적으로 정할 수 없는 것만 묻습니다. 질문은 한 메시지에 최대 세 개이며, 누구를 위한 기능인지, 무엇이 되면 완료인지, 작업 규모를 바꿀 만한 요소가 무엇인지를 다룹니다. 질문마다 기본 답을 제안해서, 소유자가 "ok"라고만 답해도 진행할 수 있게 합니다.
 
-## 2. Shape
+## 2. 다듬기
 
-- Write the issue in the feature form's sections:
-  - **Why**: the problem or who it helps, in one or two sentences.
-  - **What**: the behavior, concretely. Mention the screens or files involved when known.
-  - **Done when**: a checklist of observable results, including desktop and phone width when UI changes.
-- If it is more than about a day of work, split it into issues that can each ship alone. Make a parent issue that lists them as a task list (`- [ ] #N`).
-- If the idea forces a choice between real alternatives, note the options in the issue and say that a decision record will be written when it is built.
+- 기능 양식의 항목에 맞춰 이슈를 작성합니다.
+  - **왜 필요한가요**: 해결하는 문제나 도움을 받는 사람을 한두 문장으로 씁니다.
+  - **무엇을 하나요**: 동작을 구체적으로 씁니다. 관련된 화면이나 파일을 알고 있으면 함께 적습니다.
+  - **완료 조건**: 눈으로 확인할 수 있는 결과를 체크리스트로 씁니다. UI가 바뀌면 데스크톱과 휴대폰 너비를 모두 포함합니다.
+- 하루 이상 걸릴 작업이면, 각각 따로 배포할 수 있는 이슈 여러 개로 나눕니다. 그리고 하위 이슈를 작업 목록(`- [ ] #N`)으로 나열한 상위 이슈를 만듭니다.
+- 아이디어 때문에 실제 대안 중에서 골라야 하는 상황이 생기면, 이슈에 선택지를 적고 구현할 때 결정 기록을 남기겠다고 명시합니다.
 
-## 3. Record
+## 3. 기록하기
 
-For each issue:
+이슈마다 다음을 실행합니다.
 
 ```
-gh issue create --title "<short imperative title>" --body-file <file> --label enhancement --milestone "<milestone>"
-gh project item-add 1 --owner sjbong0904 --url <issue url> --format json --jq .id
-gh project item-edit --id <item id> --project-id PVT_kwHOA6WZb84BuhwI --field-id PVTSSF_lAHOA6WZb84BuhwIzhsl3LE --single-select-option-id f75ad846
+gh issue create --title "<짧은 제목>" --body-file <파일> --label enhancement --milestone "<마일스톤>"
+gh project item-add 1 --owner sjbong0904 --url <이슈 URL> --format json --jq .id
+gh project item-edit --id <아이템 ID> --project-id PVT_kwHOA6WZb84BuhwI --field-id PVTSSF_lAHOA6WZb84BuhwIzhsl3LE --single-select-option-id f75ad846
 ```
 
-- Milestone: `Backlog` unless the owner named a version. Use `v0.2.0` (or the next open version milestone) only when the owner says it belongs in the next release.
-- Add `priority: high` or `priority: low` only when the owner said so.
-- Use `bug` instead of `enhancement` when the idea is really a fix.
-- Write the issue in English (see `CLAUDE.md`).
+- 마일스톤: 소유자가 버전을 지정하지 않았다면 `Backlog`에 넣습니다. 소유자가 다음 릴리스에 넣자고 말한 경우에만 `v0.2.0`(또는 열려 있는 다음 버전 마일스톤)을 씁니다.
+- `priority: high`나 `priority: low`는 소유자가 말한 경우에만 붙입니다.
+- 아이디어가 사실상 수정 사항이면 `enhancement` 대신 `bug`를 붙입니다.
+- 이슈는 한국어로 작성합니다(`CLAUDE.md` 참고).
 
-## 4. Report
+## 4. 보고하기
 
-Reply in Korean with:
+한국어로 다음 내용을 답합니다.
 
-- the issue links and titles, and the milestone each went into
-- a short summary of what you decided on the owner's behalf, so they can correct it
-- the next step you suggest (for example "구현을 시작할까요?"), without starting it
+- 이슈 링크와 제목, 각 이슈를 넣은 마일스톤
+- 소유자 대신 정한 사항의 요약 (소유자가 바로잡을 수 있도록)
+- 제안하는 다음 단계 (예: "구현을 시작할까요?"). 승인 없이 시작하지 않습니다.

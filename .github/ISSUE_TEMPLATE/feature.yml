@@ -1,24 +1,24 @@
-name: Feature
-description: Something new to build or an existing feature to change
+name: 기능
+description: 새로 만들 기능이나 바꿀 기존 기능
 labels: [enhancement]
 body:
   - type: textarea
     id: why
     attributes:
-      label: Why
-      description: The problem this solves or who it helps.
+      label: 왜 필요한가요
+      description: 이 기능이 해결하는 문제나 도움을 받는 사람을 적어 주세요.
     validations:
       required: true
   - type: textarea
     id: what
     attributes:
-      label: What
-      description: What it should do. Sketches or links welcome.
+      label: 무엇을 하나요
+      description: 기능이 어떻게 동작해야 하는지 적어 주세요. 스케치나 링크도 좋습니다.
     validations:
       required: true
   - type: textarea
     id: done
     attributes:
-      label: Done when
+      label: 완료 조건
       placeholder: |
         - [ ] ...

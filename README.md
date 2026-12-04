@@ -1,45 +1,45 @@
 # ApexTrace web
 
-The website at https://apextrace.sinizlab.com: look up an Apex Legends player's matches recorded by the ApexTrace desktop app.
+https://apextrace.sinizlab.com 웹사이트입니다. ApexTrace 데스크톱 앱이 기록한 Apex Legends 플레이어의 매치를 조회할 수 있습니다.
 
-It runs as a Cloudflare Worker (`apextrace-web`) that serves the built React site. Requests to `/api/*` go to the separate `apextrace-api` Worker through a service binding, so this repository holds no server secrets.
+빌드한 React 사이트를 Cloudflare Worker(`apextrace-web`)가 서빙합니다. `/api/*` 요청은 서비스 바인딩을 통해 별도의 `apextrace-api` Worker로 전달되므로, 이 저장소에는 서버 비밀 값이 없습니다.
 
-The UI code started as a copy of the web view in the ApexTrace app (`src/web`) and now changes independently.
+UI 코드는 ApexTrace 앱의 웹 뷰(`src/web`)를 복사해서 시작했고, 지금은 앱과 별개로 변경됩니다.
 
-## Develop
+## 개발
 
 ```
 npm install
-npm run dev        # Vite dev server (API calls need `npm run preview` or a running API)
-npm run preview    # build, then run the Worker locally with wrangler
+npm run dev        # Vite 개발 서버 (API 호출은 `npm run preview`나 실행 중인 API가 필요함)
+npm run preview    # 빌드한 뒤 wrangler로 Worker를 로컬에서 실행
 npm run lint
 npm run build
 ```
 
-## Deploy
+## 배포
 
-Pushing to `main` builds and deploys through GitHub Actions (`.github/workflows/deploy.yml`). Pull requests only build.
+`main`에 push하면 GitHub Actions(`.github/workflows/deploy.yml`)가 빌드하고 배포합니다. 풀 리퀘스트에서는 빌드만 합니다.
 
-Repository secrets used by the workflow:
+워크플로가 사용하는 저장소 시크릿은 다음과 같습니다.
 
-| Secret | What |
+| 시크릿 | 내용 |
 |---|---|
-| `CLOUDFLARE_API_TOKEN` | API token with Workers Scripts edit permission for the account |
-| `CLOUDFLARE_ACCOUNT_ID` | Cloudflare account ID |
+| `CLOUDFLARE_API_TOKEN` | 계정의 Workers Scripts 편집 권한이 있는 API 토큰 |
+| `CLOUDFLARE_ACCOUNT_ID` | Cloudflare 계정 ID |
 
-`src/lib/supabase.ts` contains the Supabase anon key. It is the public client key that ships in the browser bundle; row-level security decides what it can read.
+`src/lib/supabase.ts`에는 Supabase anon 키가 들어 있습니다. 이 키는 브라우저 번들에 포함되는 공개 클라이언트 키이며, 읽을 수 있는 범위는 RLS(행 수준 보안)가 결정합니다.
 
-## Planning and releases
+## 기획과 릴리스
 
-Work is tracked in GitHub Issues, grouped into one Milestone per version. Versions, `CHANGELOG.md` and GitHub Releases come from release-please, so commit subjects start with `feat:`, `fix:`, `docs:` and so on. See [`docs/`](docs/README.md), in particular [`docs/releasing.md`](docs/releasing.md).
+작업은 GitHub 이슈로 관리하고, 버전마다 마일스톤 하나로 묶습니다. 버전 번호, `CHANGELOG.md`, GitHub Release는 release-please가 만들기 때문에 커밋 제목은 `feat:`, `fix:`, `docs:` 같은 접두어로 시작합니다. 자세한 내용은 [`docs/`](docs/README.md), 특히 [`docs/releasing.md`](docs/releasing.md)를 참고하세요.
 
-## Layout
+## 구조
 
-| Path | Role |
+| 경로 | 역할 |
 |---|---|
-| `index.html` | page shell, SEO tags |
-| `src/web/main.web.tsx` | entry, renders `SimpleWebApp` |
-| `src/` | components, theme and utils shared with the app at the time of the split |
-| `public/` | robots.txt, sitemap.xml, favicon, brand mark |
-| `worker/index.js` | Worker: assets plus `/api/*` forwarding |
-| `design-system/` | design preview for the redesign |
+| `index.html` | 페이지 뼈대, SEO 태그 |
+| `src/web/main.web.tsx` | 진입점, `SimpleWebApp`을 렌더링 |
+| `src/` | 앱에서 분리할 당시 함께 쓰던 컴포넌트, 테마, 유틸리티 |
+| `public/` | robots.txt, sitemap.xml, 파비콘, 브랜드 마크 |
+| `worker/index.js` | Worker: 정적 자산 서빙과 `/api/*` 전달 |
+| `design-system/` | 리디자인용 디자인 미리보기 |

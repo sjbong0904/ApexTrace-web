@@ -1,19 +1,23 @@
-# Docs
+# 문서
 
-Where planning, versions and decisions for ApexTrace web are kept.
+ApexTrace web의 기획, 버전, 결정 사항을 어디에 기록하는지 정리한 문서입니다.
 
-| What | Where |
+| 무엇 | 어디에 |
 |---|---|
-| Work to do, in progress, done | GitHub Issues and the project board |
-| What goes into the next version | GitHub Milestones (one per version, e.g. `v0.2.0`) |
-| What shipped in each version | [`CHANGELOG.md`](../CHANGELOG.md) and GitHub Releases |
-| Why something was built the way it is | [`decisions/`](decisions/) |
-| How a version is released | [`releasing.md`](releasing.md) |
+| 할 일, 진행 중인 일, 끝난 일 | GitHub 이슈와 프로젝트 보드 |
+| 다음 버전에 들어갈 내용 | GitHub 마일스톤 (버전마다 하나, 예: `v0.2.0`) |
+| 각 버전에서 배포된 내용 | [`CHANGELOG.md`](../CHANGELOG.md)와 GitHub Release |
+| 무언가를 그렇게 만든 이유 | [`decisions/`](decisions/) |
+| 버전을 릴리스하는 방법 | [`releasing.md`](releasing.md) |
 
-## Workflow
+## 작업 흐름
 
-1. Write every piece of work down as an issue (bug or feature template) and give it a milestone.
-2. Move it across the board: Todo → In Progress → Done.
-3. Reference the issue in the commit or PR (`Fixes #12`) so it closes on merge.
-4. When a decision is worth remembering, add a record under `decisions/`.
-5. Release as described in `releasing.md`.
+1. 모든 작업은 이슈(버그 또는 기능 양식)로 기록하고 마일스톤을 지정합니다.
+2. 보드에서 Todo → In Progress → Done 순서로 옮깁니다.
+3. 커밋이나 PR에서 이슈를 참조하면(`Fixes #12`) 병합할 때 이슈가 자동으로 닫힙니다.
+4. 기억해 둘 만한 결정을 내렸다면 `decisions/`에 기록을 추가합니다.
+5. `releasing.md`에 적힌 대로 릴리스합니다.
+
+## 작성 언어
+
+이 저장소의 문서, 이슈, PR, 커밋 메시지는 기본적으로 한국어로 작성합니다. 커밋 접두어(`feat:` 등), 코드, 명령어, 고유 명사는 원래 표기를 유지합니다.

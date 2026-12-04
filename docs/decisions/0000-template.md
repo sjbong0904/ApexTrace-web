@@ -1,16 +1,16 @@
-# NNNN. Title
+# NNNN. 제목
 
-- Date: YYYY-MM-DD
-- Status: proposed | accepted | replaced by NNNN
+- 날짜: YYYY-MM-DD
+- 상태: 제안됨 | 채택됨 | NNNN으로 대체됨
 
-## Context
+## 배경
 
-What problem or constraint made a decision necessary.
+어떤 문제나 제약 때문에 결정이 필요했는지 적습니다.
 
-## Decision
+## 결정
 
-What was chosen.
+무엇을 선택했는지 적습니다.
 
-## Consequences
+## 결과
 
-What gets easier, what gets harder, and what to watch for.
+무엇이 쉬워지고 무엇이 어려워지는지, 앞으로 무엇을 지켜봐야 하는지 적습니다.
