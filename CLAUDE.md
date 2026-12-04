@@ -8,7 +8,7 @@
 |---|---|
 | 작업 항목 | `sjbong0904/ApexTrace-web`의 GitHub 이슈 (양식은 `.github/ISSUE_TEMPLATE/`) |
 | 버전 | 마일스톤: 일정이 잡힌 작업은 `v0.2.0` 이후 버전, 아직 일정이 없는 아이디어는 `Backlog` |
-| 보드 | GitHub 프로젝트 "ApexTrace web" (`gh project ... 1 --owner sjbong0904`) |
+| 보드 | GitHub 프로젝트 "ApexTrace" (`gh project ... 1 --owner sjbong0904`). ApexTrace-app, ApexTrace-api와 함께 쓰는 보드이며, 공통 규칙은 전역 `CLAUDE.md`의 "ApexTrace 프로젝트 관리" 절에 있습니다. |
 | 결정 기록 | `docs/decisions/NNNN-제목.md`, `0000-template.md`를 복사해서 작성 |
 | 릴리스 노트 | `CHANGELOG.md`, release-please가 작성. 항목을 직접 고치지 않습니다. |
 
@@ -24,7 +24,7 @@
 
 ## 소유자가 아이디어를 말할 때
 
-`idea` 스킬(`/idea`)을 사용합니다. 요약하면, 불분명한 점만 묻고, 이슈를 작성하고, 소유자가 버전을 지정하지 않았다면 `Backlog`에 넣고, 보드에 Todo로 올린 뒤 이슈 링크를 보고합니다.
+`idea` 스킬(`/idea`, 사용자 스킬)을 사용합니다. 앱이나 API에 해당하는 아이디어는 그 저장소에 이슈를 만듭니다. 요약하면, 불분명한 점만 묻고, 이슈를 작성하고, 소유자가 버전을 지정하지 않았다면 `Backlog`에 넣고, 보드에 Todo로 올린 뒤 이슈 링크를 보고합니다.
 
 ## 구현할 때
 
