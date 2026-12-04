@@ -9,6 +9,7 @@ ApexTrace web의 기획, 버전, 결정 사항을 어디에 기록하는지 정�
 | 각 버전에서 배포된 내용 | [`CHANGELOG.md`](../CHANGELOG.md)와 GitHub Release |
 | 무언가를 그렇게 만든 이유 | [`decisions/`](decisions/) |
 | 버전을 릴리스하는 방법 | [`releasing.md`](releasing.md) |
+| 지금까지 진행된 과정 | [`history.md`](history.md) |
 
 ## 작업 흐름
 
