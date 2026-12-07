@@ -2,6 +2,15 @@
 
 0.2.0부터의 항목은 release-please가 커밋 메시지로 작성합니다. 자세한 내용은 `docs/releasing.md`를 참고하세요.
 
+## [0.1.1](https://github.com/sjbong0904/ApexTrace-web/compare/v0.1.0...v0.1.1) (2026-12-07)
+
+
+### 새 기능
+
+* 메인페이지에 강조색 검색 버튼 추가와 스타일 정리 ([7bd5b27](https://github.com/sjbong0904/ApexTrace-web/commit/7bd5b27f71c59cd9daed9f6d153b4deb90311f06))
+* 메인페이지에 강조색 검색 버튼 추가와 스타일 정리 ([dce80a3](https://github.com/sjbong0904/ApexTrace-web/commit/dce80a3201c025d22ebfcea6b79169060005378c)), closes [#19](https://github.com/sjbong0904/ApexTrace-web/issues/19)
+* 메인페이지에 강조색 검색 버튼 추가와 스타일 정리 ([#20](https://github.com/sjbong0904/ApexTrace-web/issues/20)) ([7bd5b27](https://github.com/sjbong0904/ApexTrace-web/commit/7bd5b27f71c59cd9daed9f6d153b4deb90311f06))
+
 ## 0.1.0 (2026-12-03)
 
 https://apextrace.sinizlab.com 첫 공개 버전입니다.
