@@ -2,8 +2,8 @@
    Fallback values mirror the default dark theme so the page is styled
    even before JavaScript runs.                                           */
 :root {
-  font-family: "Segoe UI", Inter, system-ui, -apple-system, "Malgun Gothic", "Apple SD Gothic Neo", sans-serif;
-  --font-sans: "Segoe UI", Inter, system-ui, -apple-system, "Malgun Gothic", "Apple SD Gothic Neo", sans-serif;
+  font-family: "Inter Variable", "Segoe UI", system-ui, -apple-system, "Malgun Gothic", "Apple SD Gothic Neo", sans-serif;
+  --font-sans: "Inter Variable", "Segoe UI", system-ui, -apple-system, "Malgun Gothic", "Apple SD Gothic Neo", sans-serif;
   line-height: 1.5;
   font-weight: 400;
 

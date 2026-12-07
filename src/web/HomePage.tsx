@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import { LuHistory, LuLoaderCircle, LuSearch } from 'react-icons/lu';
+import { LuArrowRight, LuHistory, LuLoaderCircle, LuSearch } from 'react-icons/lu';
 import type { RecentSearchProfile } from '../utils/recentSearches';
 import { SiteNavEnd, SiteNavMenu } from './SiteNav';
 import './home.css';
@@ -32,6 +32,7 @@ export default function HomePage({
     const inputRef = useRef<HTMLInputElement>(null);
     const [query, setQuery] = useState('');
     const recentItems = recent.slice(0, 5);
+    const searchLabel = t('home.search', { defaultValue: 'Search' });
 
     useEffect(() => {
         const onKeyDown = (event: KeyboardEvent) => {
@@ -61,15 +62,17 @@ export default function HomePage({
             <main className="home-main">
                 <div className="brand">
                     <img src="/brand/apextrace-mark-192.png" alt="" width={72} height={72} />
-                    <span className="brand-name">ApexTrace</span>
-                    <span className="brand-by">
-                        by
-                        <svg viewBox="0 0 64 64" width={13} height={13} aria-hidden>
-                            <path d="M48 15H16L48 49H16" fill="none" stroke="currentColor" strokeWidth={8} strokeLinecap="square" strokeLinejoin="bevel" />
-                            <circle cx={16} cy={49} r={8} fill="#F2A42E" />
-                        </svg>
-                        SiNiz Lab
-                    </span>
+                    <div className="brand-text">
+                        <h1 className="brand-name">ApexTrace</h1>
+                        <span className="brand-by">
+                            by
+                            <svg viewBox="0 0 64 64" width={13} height={13} aria-hidden>
+                                <path d="M48 15H16L48 49H16" fill="none" stroke="currentColor" strokeWidth={8} strokeLinecap="square" strokeLinejoin="bevel" />
+                                <circle cx={16} cy={49} r={8} fill="#F2A42E" />
+                            </svg>
+                            SiNiz Lab
+                        </span>
+                    </div>
                 </div>
 
                 <form role="search" onSubmit={handleSubmit}>
@@ -85,11 +88,15 @@ export default function HomePage({
                             enterKeyHint="search"
                             disabled={isSearching}
                         />
-                        {isSearching ? (
-                            <LuLoaderCircle className="search-spin" size={18} aria-hidden />
-                        ) : (
-                            <span className="kbd" aria-hidden>/</span>
-                        )}
+                        <span className="kbd" aria-hidden>/</span>
+                        <button type="submit" className="search-submit" disabled={isSearching} aria-busy={isSearching}>
+                            {searchLabel}
+                            {isSearching ? (
+                                <LuLoaderCircle className="search-spin" size={16} aria-hidden />
+                            ) : (
+                                <LuArrowRight size={16} aria-hidden />
+                            )}
+                        </button>
                     </div>
                 </form>
 
