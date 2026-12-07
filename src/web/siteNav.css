@@ -64,8 +64,10 @@
   background: color-mix(in srgb, var(--color-accent) 12%, transparent);
 }
 
+/* Accent is reserved for working actions; a not-yet-available link stays neutral. */
 .site-nav-download.is-pending {
-  opacity: 0.55;
+  border-color: var(--color-border-light);
+  color: var(--color-text-muted);
   cursor: not-allowed;
 }
 
