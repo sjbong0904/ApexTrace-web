@@ -13,8 +13,8 @@ export interface MatchHistory {
     placement?: number | string | null;
     legend?: string | null;
     playerName?: string;
-    map?: string;
-    teamStats?: Array<{ name?: string; uid?: string | null; legend?: string }>;
+    map?: string | null;
+    teamStats?: Array<{ name?: string; uid?: string | null; legend?: string | null }>;
     startTime?: number;
     endTime?: number;
     loadout?: {

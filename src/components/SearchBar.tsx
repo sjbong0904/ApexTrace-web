@@ -2,11 +2,8 @@ import { memo, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { FaSearch, FaSync, FaTimes } from 'react-icons/fa';
 import { formatFullRankName, getRankTierColor } from '../utils/helpers';
+import { legendImage } from '../utils/imagePaths';
 import type { RecentSearchProfile } from '../utils/recentSearches';
-
-const LEGEND_IMG = (legend: string) =>
-    `/images/${(legend || 'unknown').toLowerCase()}.png`;
-const UNKNOWN_LEGEND_IMG = '/images/unknown.png';
 
 export type SearchBarProps = {
     onSearch: (query: string) => void;
@@ -208,11 +205,11 @@ const SearchBar = memo(({
                                             }}
                                         >
                                             <img
-                                                src={LEGEND_IMG(profile.legend)}
+                                                src={legendImage(profile.legend)}
                                                 alt=""
                                                 style={{ width: '100%', height: '100%', objectFit: 'cover', transform: 'scale(1.08)' }}
                                                 onError={(e) => {
-                                                    (e.target as HTMLImageElement).src = UNKNOWN_LEGEND_IMG;
+                                                    (e.target as HTMLImageElement).src = legendImage();
                                                 }}
                                             />
                                         </div>

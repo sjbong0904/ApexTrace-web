@@ -1,7 +1,8 @@
 import type { MatchHistory } from './match';
-import { isSamePlayer, isKnownLegend, normalizeLegendKey, getMatchDeaths } from './helpers';
+import { isSamePlayer, getMatchDeaths } from './helpers';
 import { hasUsableMatchStats } from './match';
-import { getMatchPlacement, formatLegendDisplayName, formatAvgPlacement } from './statsAggregation';
+import { legendId, legendName } from './gameIds';
+import { getMatchPlacement, formatAvgPlacement } from './statsAggregation';
 
 export type TeammateMatchStat = {
     uid: string | null;
@@ -75,20 +76,20 @@ export const aggregateTeammateLegendPicksForMatches = (
     profileUid?: string | null,
     profileName?: string | null,
 ) => {
-    const counts: Record<string, { picks: number; wins: number; placement: number }> = {};
+    const counts: Record<string, { picks: number; wins: number; placement: number }> = Object.create(null);
     let totalPicks = 0;
 
     matches.forEach(m => {
         if (!hasUsableMatchStats(m)) return;
-        const teamStats = (m as { teamStats?: Array<{ name?: string; uid?: string | null; legend?: string }> }).teamStats;
+        const teamStats = m.teamStats;
         if (!teamStats?.length) return;
         const isWin = m.placement === 1;
         const matchPlacement = getMatchPlacement(m);
 
         teamStats.forEach(tm => {
             if (isSelfTeammateEntry(tm, (m as { playerName?: string }).playerName, profileUid, profileName)) return;
-            if (!isKnownLegend(tm.legend)) return;
-            const legend = normalizeLegendKey(tm.legend);
+            const legend = legendId(tm.legend);
+            if (!legend) return;
             if (!counts[legend]) counts[legend] = { picks: 0, wins: 0, placement: 0 };
             counts[legend].picks++;
             counts[legend].placement += matchPlacement;
@@ -100,7 +101,7 @@ export const aggregateTeammateLegendPicksForMatches = (
     return Object.entries(counts)
         .map(([id, { picks, wins, placement }]) => ({
             id,
-            name: formatLegendDisplayName(id),
+            name: legendName(id),
             picks,
             pickRate: totalPicks > 0 ? ((picks / totalPicks) * 100).toFixed(1) : '0.0',
             winRate: picks > 0 ? ((wins / picks) * 100).toFixed(1) : '0.0',

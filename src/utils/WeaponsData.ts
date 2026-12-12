@@ -1,6 +1,8 @@
 import i18n from '../i18n';
 import { supabase } from '../lib/supabase';
 import { SHORT_WEAPON_NAMES } from './gameData';
+import { weaponId } from './gameIds';
+import { weaponImage } from './imagePaths';
 import { WEAPON_FALLBACK_ROWS, type WeaponRow } from './weaponFallbackRows';
 import type { WeaponDbRow, WeaponInfo } from './weaponTypes';
 
@@ -8,7 +10,7 @@ const looksLikeI18nKey = (value: string): boolean =>
     value.includes('.') && (value.startsWith('weaponDb.') || value.startsWith('statistics.') || value.startsWith('sidebar.'));
 
 const fallbackWeaponLabel = (id: string): string =>
-    SHORT_WEAPON_NAMES(id)
+    SHORT_WEAPON_NAMES.get(id)
     ?? (String(id)
         .replace(/^weapon[_-]?/i, '')
         .replace(/[-_]/g, ' ')
@@ -52,14 +54,16 @@ export function rowToWeaponInfo(row: WeaponRow): WeaponInfo {
 }
 
 export function dbRowToWeaponInfo(row: WeaponDbRow): WeaponInfo {
+    const id = weaponId(row.id);
+    if (!id) throw new Error(`Invalid weapon catalog id: ${row.id}`);
     const plain: WeaponRow = {
-        id: row.id,
-        baseId: row.base_id || undefined,
+        id,
+        baseId: weaponId(row.base_id) ?? undefined,
         variant: (row.variant as WeaponRow['variant']) || 'STANDARD',
         category: row.category as WeaponRow['category'],
         FireMods: row.fire_modes || [],
         ammoType: row.ammo_types || [],
-        image: row.image_url || '',
+        image: weaponImage(row.image_url ?? ''),
         nameKey: row.name_key,
         descKey: row.desc_key,
         stats: row.stats || { dmg: { body: 0, head: 0, leg: 0 }, magSize: { lv0: 0 } },
@@ -69,30 +73,6 @@ export function dbRowToWeaponInfo(row: WeaponDbRow): WeaponInfo {
         hopup_point: row.hopup_point ?? undefined,
     };
     return rowToWeaponInfo(plain);
-}
-
-export function weaponInfoToDbRow(info: WeaponInfo & { nameKey?: string; descKey?: string }, sortOrder = 0): Record<string, unknown> {
-    const nameKey = info.nameKey || `weaponDb.names.${info.id.replace(/-/g, '')}`;
-    const descKey = info.descKey || `weaponDb.desc.${info.id.replace(/-/g, '')}`;
-    return {
-        id: info.id,
-        base_id: info.baseId ?? null,
-        variant: info.variant,
-        category: info.category,
-        fire_modes: info.FireMods,
-        ammo_types: info.ammoType,
-        image_url: info.image,
-        stats: info.stats,
-        attachments: info.attachments,
-        hopup: info.hopup ?? null,
-        care_hopup: info.care_hopup ?? null,
-        hopup_point: info.hopup_point ?? null,
-        name_key: nameKey,
-        desc_key: descKey,
-        schema_version: 1,
-        is_active: true,
-        sort_order: sortOrder,
-    };
 }
 
 function replaceWeaponsDb(next: WeaponInfo[]) {

@@ -7,7 +7,8 @@ import type {
     WeaponTimelineEntry,
 } from '../types';
 import { isSamePlayer } from './helpers';
-import { getCanonicalWeaponId, weaponsMatchId } from './weaponTheme';
+import { weaponId as toWeaponId } from './gameIds';
+import { weaponsMatchId } from './weaponTheme';
 
 export type MatchWeaponStatsInput = {
     startTime?: number;
@@ -48,7 +49,8 @@ export const pairedHoldMsByPartner = (
     const credit = (partner: string | null | undefined, ms: number) => {
         if (!isUsableWeapon(partner) || ms <= 0) return;
         if (weaponsMatchId(partner, weaponId)) return;
-        const id = getCanonicalWeaponId(partner);
+        const id = toWeaponId(partner);
+        if (!id) return;
         map[id] = (map[id] || 0) + ms;
     };
 
@@ -140,10 +142,10 @@ export const computePairedPartnerCombatWhileSelected = (
         const selPrimary = isUsableWeapon(primary) && weaponsMatchId(primary, selectedWeaponId);
         const selSecondary = isUsableWeapon(secondary) && weaponsMatchId(secondary, selectedWeaponId);
         if (selPrimary && isUsableWeapon(secondary) && !weaponsMatchId(secondary, selectedWeaponId)) {
-            return getCanonicalWeaponId(secondary);
+            return toWeaponId(secondary);
         }
         if (selSecondary && isUsableWeapon(primary) && !weaponsMatchId(primary, selectedWeaponId)) {
-            return getCanonicalWeaponId(primary);
+            return toWeaponId(primary);
         }
         return null;
     };
@@ -500,9 +502,10 @@ export const isRichWeaponCombatEntry = (entry: unknown): entry is WeaponCombatEn
 
 export const normalizeWeaponCombat = (value: unknown): WeaponCombatMap => {
     if (!value || typeof value !== 'object' || Array.isArray(value)) return {};
-    const out: WeaponCombatMap = {};
+    const out: WeaponCombatMap = Object.create(null);
     for (const [rawKey, rawEntry] of Object.entries(value as Record<string, unknown>)) {
-        if (!isUsableWeapon(rawKey)) continue;
+        const id = toWeaponId(rawKey);
+        if (!id) continue;
         const entry = rawEntry && typeof rawEntry === 'object' && !Array.isArray(rawEntry)
             ? rawEntry as Record<string, unknown>
             : {};
@@ -514,7 +517,12 @@ export const normalizeWeaponCombat = (value: unknown): WeaponCombatMap => {
         const rich = isRichWeaponCombatEntry(entry);
         if (!rich && kills === 0 && assists === 0) continue;
         if (rich && holdMs === 0 && kills === 0 && deaths === 0 && !qualify && assists === 0) continue;
-        out[rawKey] = { holdMs, kills, deaths, assists, qualify: rich ? qualify : false };
+        const merged = ensureEntry(out, id);
+        merged.holdMs += holdMs;
+        merged.kills += kills;
+        merged.deaths += deaths;
+        merged.assists += assists;
+        merged.qualify ||= rich && qualify;
     }
     return out;
 };
@@ -535,7 +543,7 @@ export const resolveWeaponCombatForMatch = (
     const hasDetail =
         (Array.isArray(match.events) && match.events.length > 0)
         || (Array.isArray(match.weaponTimeline) && match.weaponTimeline.length > 0);
-    if (hasDetail) return computeMatchWeaponCombat(match);
+    if (hasDetail) return normalizeWeaponCombat(computeMatchWeaponCombat(match));
 
     return normalizeWeaponCombat(raw);
 };
@@ -610,16 +618,19 @@ export const computeMatchWeaponThreats = (
 
 export const normalizeWeaponThreats = (value: unknown): WeaponThreatMap => {
     if (!value || typeof value !== 'object' || Array.isArray(value)) return {};
-    const out: WeaponThreatMap = {};
+    const out: WeaponThreatMap = Object.create(null);
     for (const [rawKey, rawEntry] of Object.entries(value as Record<string, unknown>)) {
-        if (!isUsableWeapon(rawKey)) continue;
+        const id = toWeaponId(rawKey);
+        if (!id) continue;
         const entry = rawEntry && typeof rawEntry === 'object' && !Array.isArray(rawEntry)
             ? rawEntry as Record<string, unknown>
             : {};
         const kills = Number(entry.kills) || 0;
         const knockdowns = Number(entry.knockdowns) || 0;
         if (kills === 0 && knockdowns === 0) continue;
-        out[rawKey] = { kills, knockdowns };
+        const merged = out[id] ??= { kills: 0, knockdowns: 0 };
+        merged.kills += kills;
+        merged.knockdowns += knockdowns;
     }
     return out;
 };

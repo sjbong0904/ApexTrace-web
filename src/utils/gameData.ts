@@ -9,64 +9,50 @@ export const AMMO_COLORS: Record<string, string> = {
     'Sniper': '#5b9af7', 'Shotgun': '#da292a', 'Mythic': '#D73055', 'Arrows': '#ddb739'
 };
 
-export const TARGET_MAPS = ["World's Edge", "Kings Canyon", "Olympus", "Storm Point", "Broken Moon", "E-District"];
-
-export const MAP_THUMBNAILS: Record<string, string> = {
-    "World's Edge": "thumbnail-worlds_edge.webp",
-    "Kings Canyon": "thumbnail-kings_canyon.webp",
-    "Olympus": "thumbnail-olympus.webp",
-    "Storm Point": "thumbnail-storm_point.webp",
-    "Broken Moon": "thumbnail-broken_moon.webp",
-    "E-District": "thumbnail-e-district.webp"
-};
-
 export const LEGENDS_LIST = [
-    "bangalore", "fuse", "ash", "mad maggie", "ballistic", "pathfinder", "wraith", "octane", "revenant", "horizon", "alter", "axle",
+    "bangalore", "fuse", "ash", "mad-maggie", "ballistic", "pathfinder", "wraith", "octane", "revenant", "horizon", "alter", "axle",
     "bloodhound", "crypto", "valkyrie", "seer", "vantage", "sparrow", "gibraltar", "lifeline", "mirage", "loba", "newcastle",
     "conduit", "caustic", "wattson", "rampart", "catalyst"
 ];
 
-export const SHORT_WEAPON_NAMES = (rawName: string | null): string | null => {
-    if (!rawName) return null;
-    const lower = rawName.toLowerCase();
-
-    // Akimbo names include the base pistol token — match those first.
-    if (lower.includes('mozam') && lower.includes('akimbo')) return "MOZAMBIQUE AKIMBO";
-    if (lower.includes('p2020') && lower.includes('akimbo')) return "P2020 AKIMBO";
-    if (lower.includes('wingman') && lower.includes('akimbo')) return "WINGMAN AKIMBO";
-    if (lower.includes('shotgun_pistol') || lower.includes('mozambique_cp')) return "MOZAMBIQUE AKIMBO";
-
-    // Ambiguous substrings (R-301 vs R-99, C.A.R., G7) before the generic scan.
-    if (lower.includes('r301') || lower.includes('r-301') || lower.includes('rspn101')) return "R-301";
-    if (lower.includes('c.a.r') || lower.includes('_car') || lower.includes('car_') || lower === 'car') return "C.A.R.";
-    if (lower.includes('g7') || lower.includes('scout') || lower.includes('g2')) return "G7 SCOUT";
-    if (lower.includes('hemlok') || lower.includes('hemlock')) return "HEMLOK";
-
-    if (lower.includes('r99') || lower.includes('r-99') || lower.includes('r97')) return "R-99";
-    if (lower.includes('flatline') || lower.includes('vinson')) return "FLATLINE";
-    if (lower.includes('nemesis')) return "NEMESIS";
-    if (lower.includes('havoc') || lower.includes('energy_ar')) return "HAVOC";
-    if (lower.includes('alternator')) return "ALTERNATOR";
-    if (lower.includes('prowler') || lower.includes('pdw')) return "PROWLER";
-    if (lower.includes('volt')) return "VOLT";
-    if (lower.includes('devotion') || lower.includes('esaw')) return "DEVOTION";
-    if (lower.includes('lstar') || lower.includes('l-star')) return "L-STAR";
-    if (lower.includes('spitfire')) return "SPITFIRE";
-    if (lower.includes('rampage') || lower.includes('dragon')) return "RAMPAGE";
-    if (lower.includes('3030') || lower.includes('30-30') || lower.includes('repeater')) return "30-30";
-    if (lower.includes('triple') || lower.includes('doubletake')) return "TRIPLE TAKE";
-    if (lower.includes('longbow') || lower.includes('dmr')) return "LONGBOW";
-    if (lower.includes('bocek') || lower.includes('bow') || lower.includes('composite')) return "BOCEK";
-    if (lower.includes('charge') || lower.includes('defender')) return "CHARGE RIFLE";
-    if (lower.includes('sentinel')) return "SENTINEL";
-    if (lower.includes('wingman')) return "WINGMAN";
-    if (lower.includes('eva')) return "EVA-8";
-    if (lower.includes('mastiff')) return "MASTIFF";
-    if (lower.includes('peacekeeper')) return "PEACEKEEPER";
-    if (lower.includes('mozambique')) return "MOZAMBIQUE";
-    if (lower.includes('p2020')) return "P2020";
-    if (lower.includes('re45') || lower.includes('re-45') || lower.includes('r45')) return "RE-45";
-    if (lower.includes('kraber')) return "KRABER";
-
-    return null;
-};
+export const SHORT_WEAPON_NAMES: ReadonlyMap<string, string> = new Map(Object.entries({
+    'mozambique-akimbo': 'MOZAMBIQUE AKIMBO',
+    'p2020-akimbo': 'P2020 AKIMBO',
+    'wingman-akimbo': 'WINGMAN AKIMBO',
+    'mozambique-cp': 'MOZAMBIQUE AKIMBO',
+    'r-301': 'R-301',
+    car: 'C.A.R.',
+    'car-cp': 'C.A.R.',
+    'g7-scout': 'G7 SCOUT',
+    'g7-scout-cp': 'G7 SCOUT',
+    hemlok: 'HEMLOK',
+    'hemlok-elite': 'HEMLOK',
+    'r-99': 'R-99',
+    flatline: 'FLATLINE',
+    nemesis: 'NEMESIS',
+    havoc: 'HAVOC',
+    alternator: 'ALTERNATOR',
+    prowler: 'PROWLER',
+    volt: 'VOLT',
+    devotion: 'DEVOTION',
+    'l-star': 'L-STAR',
+    'l-star-cp': 'L-STAR',
+    spitfire: 'SPITFIRE',
+    rampage: 'RAMPAGE',
+    '30-30': '30-30',
+    'triple-take': 'TRIPLE TAKE',
+    longbow: 'LONGBOW',
+    bocek: 'BOCEK',
+    'charge-rifle': 'CHARGE RIFLE',
+    sentinel: 'SENTINEL',
+    wingman: 'WINGMAN',
+    'eva-8': 'EVA-8',
+    mastiff: 'MASTIFF',
+    peacekeeper: 'PEACEKEEPER',
+    mozambique: 'MOZAMBIQUE',
+    p2020: 'P2020',
+    'p2020-cp': 'P2020',
+    're-45': 'RE-45',
+    kraber: 'KRABER',
+    'snipers-mark': "SNIPER'S MARK",
+}));

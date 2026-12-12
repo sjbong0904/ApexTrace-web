@@ -1,6 +1,7 @@
 import type { CSSProperties } from 'react';
 import { AMMO_COLORS, SHORT_WEAPON_NAMES } from './gameData';
-import { previewImageUrl } from './imageSource';
+import { weaponId } from './gameIds';
+import { weaponImage, weaponSilhouette } from './imagePaths';
 import { WEAPONS_DB, type WeaponInfo, type WeaponVariant } from './WeaponsData';
 
 export interface WeaponTagTheme {
@@ -12,37 +13,12 @@ export interface WeaponTagTheme {
 
 export type WeaponTagTier = 'god' | 'master' | 'user';
 
-export const PROFILE_IMAGE_BASE = '/images';
-
 /** Non-transparent PNG pixels → pure white silhouette (alpha preserved). */
 export const WHITE_SILHOUETTE_FILTER = 'brightness(0) invert(1) drop-shadow(0 1px 2px rgba(0,0,0,0.35))';
 
-const loadoutKey = (raw: string): string =>
-    raw.toLowerCase().trim().replace(/[\s.]/g, '').replace(/_/g, '-');
-
-const loadoutKeyFlat = (raw: string): string => loadoutKey(raw).replace(/-/g, '');
-
 export function findWeaponByLoadoutId(rawName: string): WeaponInfo | undefined {
-    if (!rawName || rawName === 'unknown' || rawName === 'none') return undefined;
-
-    const key = loadoutKey(rawName);
-    const keyFlat = loadoutKeyFlat(rawName);
-
-    const exact = WEAPONS_DB.find(w => loadoutKey(w.id) === key);
-    if (exact) return exact;
-
-    const partial = WEAPONS_DB.filter(w => {
-        const wFlat = loadoutKeyFlat(w.id);
-        return wFlat === keyFlat || keyFlat.startsWith(wFlat) || wFlat.startsWith(keyFlat);
-    });
-
-    if (partial.length === 0) return undefined;
-    return partial.find(w => w.variant === 'STANDARD') ?? partial[0];
-}
-
-/** Canonical catalog id when known (e.g. weapon_prowler → prowler). */
-export function getCanonicalWeaponId(rawName: string): string {
-    return findWeaponByLoadoutId(rawName)?.id ?? rawName;
+    const id = weaponId(rawName);
+    return id ? WEAPONS_DB.find(weapon => weapon.id === id) : undefined;
 }
 
 const looksLikeI18nKey = (value: string): boolean =>
@@ -57,12 +33,11 @@ const looksLikeI18nKey = (value: string): boolean =>
  * Prefer short names over i18n so missing weaponDb packs don't show raw keys.
  */
 export function getWeaponDisplayName(rawName: string): string {
-    const found = findWeaponByLoadoutId(rawName);
-    const short =
-        SHORT_WEAPON_NAMES(rawName)
-        ?? (found ? SHORT_WEAPON_NAMES(found.id) : null);
+    const id = weaponId(rawName);
+    const short = id && SHORT_WEAPON_NAMES.get(id);
     if (short) return short;
 
+    const found = findWeaponByLoadoutId(rawName);
     if (found) {
         const localized = found.name();
         if (localized && !looksLikeI18nKey(localized)) return localized;
@@ -76,9 +51,8 @@ export function getWeaponDisplayName(rawName: string): string {
 }
 
 export function weaponsMatchId(a: string, b: string): boolean {
-    if (!a || !b) return false;
-    if (a === b) return true;
-    return getCanonicalWeaponId(a) === getCanonicalWeaponId(b);
+    const id = weaponId(a);
+    return id !== null && id === weaponId(b);
 }
 
 const darkenHex = (hex: string, factor: number): string => {
@@ -140,43 +114,25 @@ export function getWeaponTagTheme(rawName: string, tier: WeaponTagTier = 'master
     return buildWeaponTagTheme(ammoTypes, variant, tier);
 }
 
-export function getWeaponImageId(rawName: string): string {
-    return findWeaponByLoadoutId(rawName)?.id ?? rawName;
-}
+const WEAPONS_WITHOUT_IMAGES = new Set([
+    'melee', 'arc-star', 'frag-grenade', 'thermite', 'knockdown-shield', 'wrecking-ball',
+    'sheila', 'snipers-mark', 'mozambeam', 'mozamblam', 'mozambrrr',
+]);
 
-/**
- * Prefer catalog `image` URL (handles special files like c.a.r..png).
- * Served from the image cache after the first Supabase download.
- */
 export function getWeaponImageUrl(rawName: string): string {
-    const found = findWeaponByLoadoutId(rawName);
-    if (found?.image) return previewImageUrl(found.image);
-    return previewImageUrl(`${PROFILE_IMAGE_BASE}/${getWeaponImageId(rawName)}.png`);
+    const id = weaponId(rawName);
+    if (!id || WEAPONS_WITHOUT_IMAGES.has(id)) return '';
+    return findWeaponByLoadoutId(id)?.image || weaponImage(`${id}.png`);
 }
 
-/**
- * Game HUD silhouette (white, tightly cropped) uploaded next to each weapon render as
- * "<render name>_silhouette.png" by scripts/game-icons/sync_supabase.py.
- * Akimbo variants have their own silhouette even when they share the single-gun render.
- */
-const AKIMBO_SILHOUETTE_IDS = new Set(['mozambique_akimbo', 'p2020_akimbo', 'wingman_akimbo']);
+/** Akimbo variants have their own silhouettes even when they share a single-gun render. */
+const AKIMBO_SILHOUETTE_IDS = new Set(['mozambique-akimbo', 'p2020-akimbo', 'wingman-akimbo']);
 
 export function getWeaponSilhouetteUrl(rawName: string): string {
-    const found = findWeaponByLoadoutId(rawName);
-    let stem: string;
-    if (found && AKIMBO_SILHOUETTE_IDS.has(found.id)) {
-        stem = found.id;
-    } else if (found?.image) {
-        const file = decodeURIComponent(found.image.split('/').pop() ?? '');
-        stem = file.replace(/\.png$/i, '');
-    } else {
-        stem = getWeaponImageId(rawName);
-    }
-    return `${PROFILE_IMAGE_BASE}/${encodeURIComponent(stem)}_silhouette.png`;
-}
-
-export function getLegendImageId(rawName: string): string {
-    return rawName.toLowerCase().replace(/[^a-z0-9]/g, '') || 'unknown';
+    const id = weaponId(rawName);
+    if (!id || WEAPONS_WITHOUT_IMAGES.has(id)) return '';
+    const render = AKIMBO_SILHOUETTE_IDS.has(id) ? '' : findWeaponByLoadoutId(id)?.image;
+    return weaponSilhouette(render || `${id}.png`);
 }
 
 /**
@@ -285,7 +241,6 @@ export function getWeaponAmmoSilhouetteStyle(
     rawName: string,
     size: { width: number | string; height: number | string },
 ): CSSProperties {
-    const src = getWeaponSilhouetteUrl(rawName);
     const color = getWeaponAmmoColor(rawName);
     const scale = getWeaponSilhouetteScale(rawName);
     return {
@@ -294,11 +249,9 @@ export function getWeaponAmmoSilhouetteStyle(
         height: size.height,
         flexShrink: 0,
         backgroundColor: color,
-        WebkitMaskImage: `url("${src}")`,
         WebkitMaskSize: 'contain',
         WebkitMaskRepeat: 'no-repeat',
         WebkitMaskPosition: 'center',
-        maskImage: `url("${src}")`,
         maskSize: 'contain',
         maskRepeat: 'no-repeat',
         maskPosition: 'center',

@@ -1,5 +1,6 @@
 import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import { cachedObjectUrl, peekStoredUrl, remoteImageUrl } from '../utils/imageSource';
+import { legendImage } from '../utils/imagePaths';
 import { getWeaponSilhouetteUrl, getWeaponSilhouetteScale } from '../utils/weaponTheme';
 
 interface ProfileTagIconProps {
@@ -61,7 +62,7 @@ const LegendTagIcon = ({ src }: { src: string }) => {
 const ProfileTagIcon = ({ imageId, imageType, color, fallback }: ProfileTagIconProps) => {
     const localSrc = imageType === 'weapon'
         ? getWeaponSilhouetteUrl(imageId)
-        : `/images/${imageId}.png`;
+        : legendImage(imageId);
     const cached = peekStoredUrl(localSrc);
     const [failed, setFailed] = useState(false);
     const [ready, setReady] = useState(Boolean(cached));
@@ -80,6 +81,7 @@ const ProfileTagIcon = ({ imageId, imageType, color, fallback }: ProfileTagIconP
 
     useEffect(() => {
         // A cached file resolves from memory right away; otherwise it is read from disk / downloaded.
+        if (!localSrc) return;
         let cancelled = false;
         void cachedObjectUrl(remoteImageUrl(localSrc)).then((url) => {
             if (cancelled) return;
@@ -104,7 +106,7 @@ const ProfileTagIcon = ({ imageId, imageType, color, fallback }: ProfileTagIconP
         };
     }, [localSrc]);
 
-    if (failed) {
+    if (!localSrc || failed) {
         return <>{fallback}</>;
     }
 

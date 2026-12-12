@@ -1,5 +1,6 @@
 const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL as string | undefined) ?? 'https://trace-proxy-server.vercel.app/api';
 import { supabase } from '../lib/supabase';
+import { legendId } from '../utils/gameIds';
 import { normalizeHistoryForFrontend } from '../utils/matchNormalizer';
 import type { Match } from '../types';
 
@@ -9,7 +10,7 @@ export interface SearchCandidate {
     rank_score?: number;
     rank_name?: string;
     level?: number;
-    legend?: string;
+    legend?: string | null;
 }
 
 export interface RemoteUserStats {
@@ -19,7 +20,7 @@ export interface RemoteUserStats {
     prestige?: number;
     rankName?: string;
     rankScore?: number;
-    legend?: string;
+    legend?: string | null;
     avatar?: string;
 }
 
@@ -47,7 +48,7 @@ export const searchCandidates = async (query: string): Promise<SearchCandidate[]
     const response = await fetch(url);
     const json = await safeJson<{ success?: boolean; data?: SearchCandidate[] }>(response);
     if (!json?.success || !Array.isArray(json.data)) return [];
-    return json.data;
+    return json.data.map(candidate => ({ ...candidate, legend: legendId(candidate.legend) }));
 };
 
 export const fetchUserStatsByUid = async (uid: string): Promise<RemoteUserStats | null> => {
@@ -60,6 +61,7 @@ export const fetchUserStatsByUid = async (uid: string): Promise<RemoteUserStats 
     const { rank_name, rank_score, ...rest } = json.data;
     return {
         ...rest,
+        legend: rest.legend ? legendId(rest.legend) : undefined,
         rankName: rest.rankName ?? rank_name,
         rankScore: rest.rankScore ?? (rank_score != null ? Number(rank_score) : undefined),
     };

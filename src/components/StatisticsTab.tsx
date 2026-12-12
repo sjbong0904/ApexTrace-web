@@ -7,7 +7,9 @@ import {
 } from 'recharts';
 import ChartContainer from './ChartContainer';
 import { FaHistory, FaInfoCircle, FaSync, FaChevronDown } from 'react-icons/fa';
-import { COLORS, TARGET_MAPS, MAP_THUMBNAILS, LEGENDS_LIST } from '../utils/gameData';
+import { COLORS, LEGENDS_LIST } from '../utils/gameData';
+import { legendImage, mapThumbnail, TARGET_MAPS } from '../utils/imagePaths';
+import { legendName, mapName } from '../utils/gameIds';
 import { useLocalImage } from '../utils/imageSource';
 import { useTranslation } from 'react-i18next';
 import { hasUsableMatchStats, type MatchHistory, type Season } from '../utils/match';
@@ -17,13 +19,11 @@ import { fetchPlayerStats, type StatisticsMode } from '../utils/playerStatsApi';
 import { filterDemoMatchesByMode } from '../utils/demoMode';
 import { getSelectableSeasons, resolveSeasonEndMs } from '../utils/seasons';
 import type { Match } from '../types';
-import { isSamePlayer, isKnownLegend, normalizeLegendKey, getTeammateSortKey, getAvgPlacementColor, getWinRateColor, getKdColor, getKadColor, getAvgDamageColor, getAvgKnocksColor, getWinRateChipStyle, getMatchDeaths, normalizeMapDisplayName } from '../utils/helpers';
+import { isSamePlayer, isKnownLegend, getTeammateSortKey, getAvgPlacementColor, getWinRateColor, getKdColor, getKadColor, getAvgDamageColor, getAvgKnocksColor, getWinRateChipStyle, getMatchDeaths } from '../utils/helpers';
 import {
     formatDuration,
-    formatLegendDisplayName,
     getMatchPlacement,
     formatAvgPlacement,
-    resolveMapName,
     aggregateLegendStatsForMatches,
     aggregateWeaponStatsForMatches,
     aggregateThreatWeaponStatsForMatches,
@@ -34,7 +34,7 @@ import {
 } from '../utils/statsAggregation';
 import { buildWeaponItems } from '../utils/tierTableData';
 import { getSessionCatalogId, setSessionCatalogId } from '../utils/statsCatalogSelection';
-import { getWeaponDisplayName, findWeaponByLoadoutId, getWeaponAmmoSilhouetteStyle, getWeaponImageUrl, getWeaponSilhouetteUrl, getWeaponSilhouetteScale, getWeaponTagTheme, WHITE_SILHOUETTE_FILTER } from '../utils/weaponTheme';
+import { getWeaponDisplayName, getWeaponAmmoSilhouetteStyle, getWeaponImageUrl, getWeaponSilhouetteUrl, getWeaponSilhouetteScale, getWeaponTagTheme, WHITE_SILHOUETTE_FILTER } from '../utils/weaponTheme';
 import {
     type TeammateMatchStat,
     MIN_GAMES_FOR_TEAMMATE_DELTA,
@@ -90,13 +90,9 @@ const formatWeaponKd = (
     return formatKdNumber(value);
 };
 
-const MAP_IMAGE_BASE = '/images/';
 
 /** Quoted CSS url(). Unquoted url() drops the declaration when the path has a space ("mad maggie"). */
 const toCssUrl = (url: string) => `url("${encodeURI(url)}")`;
-
-const getMapThumbnailUrl = (mapName: string) =>
-    `${MAP_IMAGE_BASE}${MAP_THUMBNAILS[mapName] || 'thumbnail-kings_canyon.webp'}`;
 
 const mapBreakdownTableStyle: React.CSSProperties = {
     width: '100%',
@@ -121,35 +117,18 @@ const mapBreakdownHeadCellStyle: React.CSSProperties = {
 
 /** Matches Legends tab picker order (`LEGENDS_LIST`). */
 const LEGEND_TAB_ORDER = new Map<string, number>(
-    LEGENDS_LIST.map((slug, index) => [normalizeLegendKey(slug), index]),
+    LEGENDS_LIST.map((id, index) => [id, index]),
 );
 
 const compareLegendTabOrder = (aId: string, bId: string): number => {
-    const aKey = normalizeLegendKey(aId);
-    const bKey = normalizeLegendKey(bId);
-    const aOrder = LEGEND_TAB_ORDER.get(aKey) ?? Number.MAX_SAFE_INTEGER;
-    const bOrder = LEGEND_TAB_ORDER.get(bKey) ?? Number.MAX_SAFE_INTEGER;
+    const aOrder = LEGEND_TAB_ORDER.get(aId) ?? Number.MAX_SAFE_INTEGER;
+    const bOrder = LEGEND_TAB_ORDER.get(bId) ?? Number.MAX_SAFE_INTEGER;
     if (aOrder !== bOrder) return aOrder - bOrder;
-    return compareStrings(aKey, bKey);
+    return compareStrings(aId, bId);
 };
 
 /** Matches Weapons tab / `WEAPONS_DB` category grid order. */
 const WEAPON_CATEGORY_ORDER: WeaponCategory[] = ['AR', 'SMG', 'LMG', 'MARKSMAN', 'SNIPER', 'SHOTGUN', 'PISTOL'];
-
-const registerWeaponOrderKeys = (map: Map<string, number>, key: string, order: number): void => {
-    if (!key) return;
-    const normalized = key.toLowerCase();
-    const variants = [
-        normalized,
-        normalized.replace(/-/g, '_'),
-        normalized.replace(/_/g, '-'),
-        `weapon_${normalized}`,
-        `weapon_${normalized.replace(/-/g, '_')}`,
-    ];
-    for (const variant of variants) {
-        if (!map.has(variant)) map.set(variant, order);
-    }
-};
 
 const WEAPON_DB_ORDER = (() => {
     const map = new Map<string, number>();
@@ -162,41 +141,23 @@ const WEAPON_DB_ORDER = (() => {
             const baseKey = weapon.baseId ?? weapon.id;
             if (seen.has(baseKey)) continue;
             seen.add(baseKey);
-            registerWeaponOrderKeys(map, weapon.id, order);
-            registerWeaponOrderKeys(map, baseKey, order);
+            map.set(weapon.id, order);
+            if (!map.has(baseKey)) map.set(baseKey, order);
             order += 1;
         }
     }
 
     WEAPONS_DB.forEach((weapon, dbIndex) => {
-        registerWeaponOrderKeys(map, weapon.id, order + dbIndex);
-        if (weapon.baseId) registerWeaponOrderKeys(map, weapon.baseId, order + dbIndex);
+        if (!map.has(weapon.id)) map.set(weapon.id, order + dbIndex);
+        if (weapon.baseId && !map.has(weapon.baseId)) map.set(weapon.baseId, order + dbIndex);
     });
 
     return map;
 })();
 
-const getWeaponDbOrderIndex = (loadoutId: string): number => {
-    const direct =
-        WEAPON_DB_ORDER.get(loadoutId.toLowerCase())
-        ?? WEAPON_DB_ORDER.get(loadoutId.toLowerCase().replace(/^weapon_/, ''));
-    if (direct !== undefined) return direct;
-
-    const resolved = findWeaponByLoadoutId(loadoutId);
-    if (resolved) {
-        const keys = [resolved.id, resolved.baseId].filter(Boolean) as string[];
-        for (const key of keys) {
-            const idx = WEAPON_DB_ORDER.get(key.toLowerCase());
-            if (idx !== undefined) return idx;
-        }
-    }
-
-    return Number.MAX_SAFE_INTEGER;
-};
-
 const compareWeaponDbOrder = (aId: string, bId: string): number => {
-    const aOrder = getWeaponDbOrderIndex(aId);
-    const bOrder = getWeaponDbOrderIndex(bId);
+    const aOrder = WEAPON_DB_ORDER.get(aId) ?? Number.MAX_SAFE_INTEGER;
+    const bOrder = WEAPON_DB_ORDER.get(bId) ?? Number.MAX_SAFE_INTEGER;
     if (aOrder !== bOrder) return aOrder - bOrder;
     return compareStrings(aId, bId);
 };
@@ -313,6 +274,7 @@ const WeaponTableIcon = ({
 }) => {
     const src = useLocalImage(getWeaponSilhouetteUrl(weaponId));
     const style = getWeaponAmmoSilhouetteStyle(weaponId, { width, height });
+    if (!src) return null;
     return (
         <span
             role="img"
@@ -546,7 +508,7 @@ const CatalogHeroMedia = ({ kind, src, alt }: { kind: 'legend' | 'weapon'; src: 
                     ? { width: '100%', height: '100%', objectFit: 'cover', transform: 'scale(1.15)' }
                     : { maxWidth: '90%', maxHeight: '90%', objectFit: 'contain' }}
                 onError={(e) => {
-                    if (kind === 'legend') e.currentTarget.src = `${MAP_IMAGE_BASE}unknown.png`;
+                    if (kind === 'legend') e.currentTarget.src = legendImage();
                     else e.currentTarget.style.display = 'none';
                 }}
             />
@@ -616,6 +578,9 @@ const BreakdownPanel = ({
 const pickMostPlayed = <T extends { games: number }>(rows: readonly T[]): T | undefined =>
     rows.reduce<T | undefined>((best, row) => (!best || row.games > best.games ? row : best), undefined);
 
+const compareMostPlayedMaps = (a: { name: string; games: number }, b: { name: string; games: number }): number =>
+    b.games - a.games || mapName(a.name).localeCompare(mapName(b.name));
+
 const LegendWeaponMapBreakdown = ({ matches, legendName }: { matches: MatchHistory[]; legendName: string }) => {
     const { t } = useTranslation();
     type WeaponSortCol = 'name' | 'usageGames' | 'winRate' | 'avgPlacement' | 'kd' | 'kda';
@@ -640,10 +605,7 @@ const LegendWeaponMapBreakdown = ({ matches, legendName }: { matches: MatchHisto
         [weaponStats, weaponSort],
     );
     const mapStats = useMemo(
-        () => [...aggregateMapStatsForMatches(matches)].sort((a, b) => {
-            if (b.games !== a.games) return b.games - a.games;
-            return a.name.localeCompare(b.name);
-        }),
+        () => aggregateMapStatsForMatches(matches).sort(compareMostPlayedMaps),
         [matches],
     );
 
@@ -723,7 +685,7 @@ const LegendWeaponMapBreakdown = ({ matches, legendName }: { matches: MatchHisto
                         {mapStats.map((m, i) => (
                             <LegendMapShare
                                 key={m.name}
-                                name={m.name}
+                                map={m.name}
                                 share={m.share}
                                 games={m.games}
                                 winRate={m.winRate}
@@ -737,14 +699,14 @@ const LegendWeaponMapBreakdown = ({ matches, legendName }: { matches: MatchHisto
 };
 
 function LegendMapShare({
-    name,
+    map,
     share,
     games,
     winRate,
     last,
     index,
 }: {
-    name: string;
+    map: string;
     share: number | string;
     games: number | string;
     winRate: number | string;
@@ -752,7 +714,8 @@ function LegendMapShare({
     index: number;
 }) {
     const { t } = useTranslation();
-    const mapUrl = useLocalImage(getMapThumbnailUrl(name));
+    const mapUrl = useLocalImage(mapThumbnail(map));
+    const name = mapName(map);
     const shareNum = Number(share) || 0;
     const winRateNum = Number(winRate) || 0;
     return (
@@ -814,12 +777,12 @@ function LegendMapShare({
 
 const MapLegendBreakdown = ({
     matches,
-    mapName,
+    map,
     profileUid,
     profileName,
 }: {
     matches: MatchHistory[];
-    mapName: string;
+    map: string;
     profileUid?: string | null;
     profileName?: string | null;
 }) => {
@@ -857,11 +820,11 @@ const MapLegendBreakdown = ({
 
     const renderLegendAvatar = (legendId: string, size: number) => (
         <img
-            src={`${MAP_IMAGE_BASE}${legendId}.png`}
-            alt={legendId}
+            src={legendImage(legendId)}
+            alt={legendName(legendId)}
             style={{ width: size, height: size, objectFit: 'contain', borderRadius: '50%', flexShrink: 0 }}
             onError={(e) => {
-                e.currentTarget.src = `${MAP_IMAGE_BASE}unknown.png`;
+                e.currentTarget.src = legendImage();
             }}
         />
     );
@@ -883,7 +846,7 @@ const MapLegendBreakdown = ({
             <StatsTwoColumnGrid alignItems="start">
                 <BreakdownPanel
                     title={t('statistics.maps.myLegendStats')}
-                    subtitle={t('statistics.maps.myLegendStatsHint', { map: mapName })}
+                    subtitle={t('statistics.maps.myLegendStatsHint', { map: mapName(map) })}
                     isEmpty={legendStats.length === 0}
                     emptyMsg={t('statistics.maps.noMyLegendData')}
                 >
@@ -938,7 +901,7 @@ const MapLegendBreakdown = ({
 
                 <BreakdownPanel
                     title={t('statistics.maps.teammateLegendPicks')}
-                    subtitle={t('statistics.maps.teammateLegendPicksHint', { map: mapName })}
+                    subtitle={t('statistics.maps.teammateLegendPicksHint', { map: mapName(map) })}
                     isEmpty={teammatePickStats.length === 0}
                     emptyMsg={t('statistics.maps.noTeammatePickData')}
                 >
@@ -1287,7 +1250,7 @@ const CatalogPickerDropdown = ({
                                             }}
                                         onError={(e) => {
                                             if (media === 'legend') {
-                                                (e.target as HTMLImageElement).src = `${MAP_IMAGE_BASE}unknown.png`;
+                                                (e.target as HTMLImageElement).src = legendImage();
                                             } else {
                                                 (e.target as HTMLImageElement).style.opacity = '0';
                                             }
@@ -1544,7 +1507,7 @@ const OverviewRankCard = ({
 }) => {
     const isFirst = rank === 0;
     const isLegend = media === 'legend';
-    const imageSrc = isLegend ? `${MAP_IMAGE_BASE}${id}.png` : getWeaponImageUrl(id);
+    const imageSrc = isLegend ? legendImage(id) : getWeaponImageUrl(id);
     return (
         <div
             className={onClick ? 'stats-rank-card is-clickable' : 'stats-rank-card'}
@@ -1585,13 +1548,13 @@ const OverviewRankCard = ({
                 flexShrink: 0,
             }}>
                 <img
-                    src={imageSrc}
+                    src={imageSrc || undefined}
                     alt={name}
                     style={isLegend
                         ? { width: '42px', height: '42px', objectFit: 'contain' }
                         : { maxWidth: '90%', maxHeight: '36px', objectFit: 'contain' }}
                     onError={(e) => {
-                        if (isLegend) e.currentTarget.src = `${MAP_IMAGE_BASE}unknown.png`;
+                        if (isLegend) e.currentTarget.src = legendImage();
                         else e.currentTarget.style.display = 'none';
                     }}
                 />
@@ -1910,16 +1873,15 @@ const OverviewRadarChart = ({
                 break;
             case 'peak':
                 if (bestPeakMatch) {
-                    const legendKey = isKnownLegend(bestPeakMatch.legend) ? normalizeLegendKey(bestPeakMatch.legend!) : 'unknown';
-                    const legendName = isKnownLegend(bestPeakMatch.legend) ? formatLegendDisplayName(legendKey) : '-';
-                    const mapName = resolveMapName(String(bestPeakMatch.map ?? ''));
+                    const peakLegend = bestPeakMatch.legend ? legendName(bestPeakMatch.legend) : '-';
+                    const peakMap = bestPeakMatch.map ? mapName(bestPeakMatch.map) : null;
                     const survival = getMatchSurvivalLabel(bestPeakMatch);
                     rows.push(
                         <RadarTooltipRow key="kills" label={t('statistics.overview.chartKills')} value={bestPeakMatch.kills ?? 0} color="var(--color-danger)" />,
                         <RadarTooltipRow key="place" label={t('statistics.overview.chartPlacement')} value={`#${getMatchPlacement(bestPeakMatch)}`} color={getAvgPlacementColor(getMatchPlacement(bestPeakMatch))} />,
                         <RadarTooltipRow key="dmg" label={t('statistics.overview.chartDamage')} value={(bestPeakMatch.damage ?? 0).toLocaleString()} color="#ffa502" />,
-                        <RadarTooltipRow key="legend" label={t('statistics.maps.legendColumn')} value={legendName} />,
-                        mapName ? <RadarTooltipRow key="map" label={t('statistics.overview.radarTooltipCarryMap')} value={mapName} /> : null,
+                        <RadarTooltipRow key="legend" label={t('statistics.maps.legendColumn')} value={peakLegend} />,
+                        peakMap ? <RadarTooltipRow key="map" label={t('statistics.overview.radarTooltipCarryMap')} value={peakMap} /> : null,
                         survival ? <RadarTooltipRow key="surv" label={t('statistics.maps.avgSurvival')} value={survival} /> : null,
                     );
                 } else {
@@ -2206,10 +2168,10 @@ const OverviewPerformanceCharts = ({
                                 flexShrink: 0,
                             }}>
                                 <img
-                                    src={`${MAP_IMAGE_BASE}${hovered.legendId}.png`}
+                                    src={legendImage(hovered.legendId)}
                                     alt={hovered.legendName}
                                     style={{ width: '100%', height: '100%', objectFit: 'contain' }}
-                                    onError={(e) => { e.currentTarget.src = `${MAP_IMAGE_BASE}unknown.png`; }}
+                                    onError={(e) => { e.currentTarget.src = legendImage(); }}
                                 />
                             </div>
                             <div style={{ minWidth: 0, flex: 1 }}>
@@ -2457,9 +2419,9 @@ const TrackedOverviewView = ({
     const analytics = useMemo(() => (stats ? computeOverviewAnalytics(stats, data) : null), [stats, data]);
     const topMap = useMemo(() => {
         const maps = aggregateMapStatsForMatches(data);
-        return [...maps].sort((a, b) => (b.games !== a.games ? b.games - a.games : a.name.localeCompare(b.name)))[0];
+        return maps.sort(compareMostPlayedMaps)[0];
     }, [data]);
-    const headerBgUrl = useLocalImage(getMapThumbnailUrl(topMap?.name ?? TARGET_MAPS[0]));
+    const headerBgUrl = useLocalImage(mapThumbnail(topMap?.name ?? TARGET_MAPS[0]));
 
     const bestPicks = useMemo(() => {
         const usable = data.filter((m) => isKnownLegend(m.legend) && hasUsableMatchStats(m));
@@ -2474,8 +2436,8 @@ const TrackedOverviewView = ({
         };
     }, [data]);
 
-    const bestLegendBg = useLocalImage(bestPicks.legend ? `${MAP_IMAGE_BASE}${bestPicks.legend.id}.png` : '');
-    const bestMapBg = useLocalImage(bestPicks.map ? getMapThumbnailUrl(bestPicks.map.name) : '');
+    const bestLegendBg = useLocalImage(bestPicks.legend ? legendImage(bestPicks.legend.id) : '');
+    const bestMapBg = useLocalImage(bestPicks.map ? mapThumbnail(bestPicks.map.name) : '');
 
     const radarPanelRef = useRef<HTMLDivElement>(null);
     const [compactRadarTier, setCompactRadarTier] = useState(false);
@@ -2535,7 +2497,6 @@ const TrackedOverviewView = ({
             .slice(0, 20)
             .reverse()
             .map((m: MatchHistory, i) => {
-                const legendKey = isKnownLegend(m.legend) ? normalizeLegendKey(m.legend) : 'unknown';
                 return {
                     idx: i,
                     name: `${i + 1}`,
@@ -2543,8 +2504,8 @@ const TrackedOverviewView = ({
                     assists: m.assists || 0,
                     damage: m.damage || 0,
                     placement: Number(m.placement),
-                    legendId: legendKey,
-                    legendName: isKnownLegend(m.legend) ? formatLegendDisplayName(legendKey) : '-',
+                    legendId: m.legend ?? 'unknown',
+                    legendName: m.legend ? legendName(m.legend) : '-',
                 };
             });
     }, [data]);
@@ -2671,7 +2632,7 @@ const TrackedOverviewView = ({
                                 <>
                                     <OverviewBestPickCard
                                         label={t('statistics.overview.bestLegend', { defaultValue: 'Best Legend' })}
-                                        title={legend ? formatLegendDisplayName(legend.id) : '—'}
+                                        title={legend ? legendName(legend.id) : '—'}
                                         stats={legend ? [
                                             { label: t('statistics.legends.matches'), value: legend.games },
                                             { label: t('statistics.legends.winRate'), value: `${legend.winRate}%`, color: getWinRateColor(legend.winRate) },
@@ -2688,7 +2649,7 @@ const TrackedOverviewView = ({
                                     />
                                     <OverviewBestPickCard
                                         label={t('statistics.overview.bestMap', { defaultValue: 'Best Map' })}
-                                        title={map ? normalizeMapDisplayName(map.name) : '—'}
+                                        title={map ? mapName(map.name) : '—'}
                                         stats={map ? [
                                             { label: t('statistics.legends.matches'), value: map.games },
                                             { label: t('statistics.maps.winRate'), value: `${map.winRate}%`, color: getWinRateColor(map.winRate) },
@@ -2795,11 +2756,11 @@ const TrackedOverviewView = ({
 };
 
 const MapOverviewPanel = ({
-    mapName,
+    map,
     matches,
     stats,
 }: {
-    mapName: string;
+    map: string;
     matches: MatchHistory[];
     stats: SeasonStatsSummary | null;
 }) => {
@@ -2807,11 +2768,11 @@ const MapOverviewPanel = ({
     const nav = useStatsNav();
     const topLegends = useMemo(() => aggregateLegendStatsForMatches(matches).slice(0, 3), [matches]);
     const topWeapons = useMemo(() => aggregateWeaponStatsForMatches(matches).slice(0, 3), [matches]);
-    const mapUrl = useLocalImage(getMapThumbnailUrl(mapName));
+    const mapUrl = useLocalImage(mapThumbnail(map));
 
     return (
         <StatsCard>
-            <CatalogHero eyebrow={t('statistics.maps.overview')} title={mapName} imageUrl={mapUrl} />
+            <CatalogHero eyebrow={t('statistics.maps.overview')} title={mapName(map)} imageUrl={mapUrl} />
 
             {stats ? (
                 <>
@@ -2851,7 +2812,7 @@ const MapOverviewPanel = ({
                     </StatsTwoColumnGrid>
                 </>
             ) : (
-                <PanelEmpty msg={t('statistics.maps.noMatchesFound', { map: mapName })} />
+                <PanelEmpty msg={t('statistics.maps.noMatchesFound', { map: mapName(map) })} />
             )}
         </StatsCard>
     );
@@ -2881,14 +2842,14 @@ const LegendOverviewPanel = ({
     const topWeapons = useMemo(() => aggregateWeaponStatsForMatches(matches).slice(0, 3), [matches]);
     const topMap = useMemo(() => {
         const maps = aggregateMapStatsForMatches(matches);
-        return [...maps].sort((a, b) => (b.games !== a.games ? b.games - a.games : a.name.localeCompare(b.name)))[0];
+        return maps.sort(compareMostPlayedMaps)[0];
     }, [matches]);
     const topTeammateLegends = useMemo(
         () => aggregateTeammateLegendPicksForMatches(matches, profileUid, profileName).slice(0, 3),
         [matches, profileUid, profileName],
     );
     const hasSelection = Boolean(legendId);
-    const headerBgUrl = useLocalImage(getMapThumbnailUrl(topMap?.name ?? TARGET_MAPS[0]));
+    const headerBgUrl = useLocalImage(mapThumbnail(topMap?.name ?? TARGET_MAPS[0]));
     const selectPrompt = t('statistics.legends.selectPrompt', { defaultValue: 'Select a legend' });
 
     return (
@@ -2898,7 +2859,7 @@ const LegendOverviewPanel = ({
                 title={hasSelection ? legendName : selectPrompt}
                 titleTransform={hasSelection ? 'capitalize' : 'none'}
                 imageUrl={headerBgUrl}
-                media={<CatalogHeroMedia kind="legend" src={legendId ? `${MAP_IMAGE_BASE}${legendId}.png` : null} alt={legendName} />}
+                media={<CatalogHeroMedia kind="legend" src={legendId ? legendImage(legendId) : null} alt={legendName} />}
                 renderTrigger={(content) => (
                     <CatalogPickerDropdown items={catalogItems} selectedId={legendId} onSelect={onSelectLegend} media="legend">
                         {content}
@@ -2951,8 +2912,8 @@ const LegendOverviewPanel = ({
     );
 };
 
-function MapSelectChip({ mapName, selected, onSelect }: { mapName: string; selected: boolean; onSelect: () => void }) {
-    const bg = useLocalImage(`${MAP_IMAGE_BASE}${MAP_THUMBNAILS[mapName] || 'thumbnail-kings_canyon.webp'}`);
+function MapSelectChip({ map, selected, onSelect }: { map: string; selected: boolean; onSelect: () => void }) {
+    const bg = useLocalImage(mapThumbnail(map));
     return (
         <button
             type="button"
@@ -2970,30 +2931,30 @@ function MapSelectChip({ mapName, selected, onSelect }: { mapName: string; selec
             }}
         >
             <span style={{ color: '#fff', fontWeight: 'bold', fontSize: '14px', textAlign: 'center', padding: '0 5px', textShadow: '0 2px 4px rgba(0,0,0,0.8)' }}>
-                {mapName}
+                {mapName(map)}
             </span>
         </button>
     );
 }
 
-const filterMatchesForMap = (data: MatchHistory[], mapName: string) =>
-    data.filter(m => (m.map || '').toLowerCase() === mapName.toLowerCase());
+const filterMatchesForMap = (data: MatchHistory[], map: string) =>
+    data.filter(m => m.map === map);
 
 const MapsView = ({ data, profileUid, profileName }: { data: MatchHistory[]; profileUid?: string | null; profileName?: string | null }) => {
     // Default to the map with the most matches so the tab never opens on an empty map.
     const defaultMap = useMemo(() => {
-        const counts = TARGET_MAPS.map((name) => ({ name, games: filterMatchesForMap(data, name).length }));
+        const counts = TARGET_MAPS.map((id) => ({ id, games: filterMatchesForMap(data, id).length }));
         const best = pickMostPlayed(counts);
-        return best && best.games > 0 ? best.name : TARGET_MAPS[0];
+        return best && best.games > 0 ? best.id : TARGET_MAPS[0];
     }, [data]);
     const [pickedMap, setPickedMap] = useState<string | null>(() => {
         const stored = getSessionCatalogId('map');
         return stored && TARGET_MAPS.includes(stored) ? stored : null;
     });
     const selectedMap = pickedMap ?? defaultMap;
-    const selectMap = (name: string) => {
-        setSessionCatalogId('map', name);
-        setPickedMap(name);
+    const selectMap = (id: string) => {
+        setSessionCatalogId('map', id);
+        setPickedMap(id);
     };
     const mapMatches = useMemo(() => filterMatchesForMap(data, selectedMap), [data, selectedMap]);
     const stats = useMemo(() => calculateStats(mapMatches), [mapMatches]);
@@ -3001,19 +2962,19 @@ const MapsView = ({ data, profileUid, profileName }: { data: MatchHistory[]; pro
     return (
         <div style={{ animation: STATS_VIEW_ANIMATION }}>
             <div className="stats-subtab-scroll" style={{ display: 'flex', gap: '10px', overflowX: 'auto', padding: '2px 2px 12px', marginBottom: '12px' }}>
-                {TARGET_MAPS.map(mapName => (
+                {TARGET_MAPS.map(id => (
                     <MapSelectChip
-                        key={mapName}
-                        mapName={mapName}
-                        selected={selectedMap === mapName}
-                        onSelect={() => selectMap(mapName)}
+                        key={id}
+                        map={id}
+                        selected={selectedMap === id}
+                        onSelect={() => selectMap(id)}
                     />
                 ))}
             </div>
 
-            <MapOverviewPanel mapName={selectedMap} matches={mapMatches} stats={stats} />
+            <MapOverviewPanel map={selectedMap} matches={mapMatches} stats={stats} />
             {stats ? (
-                <MapLegendBreakdown matches={mapMatches} mapName={selectedMap} profileUid={profileUid} profileName={profileName} />
+                <MapLegendBreakdown matches={mapMatches} map={selectedMap} profileUid={profileUid} profileName={profileName} />
             ) : null}
         </div>
     );
@@ -3023,8 +2984,8 @@ const LegendsView = ({ data, profileUid, profileName }: { data: MatchHistory[]; 
     const catalogItems = useMemo<CatalogPickerItem[]>(
         () => LEGENDS_LIST.map((id) => ({
             id,
-            label: formatLegendDisplayName(id),
-            imageUrl: `${MAP_IMAGE_BASE}${id}.png`,
+            label: legendName(id),
+            imageUrl: legendImage(id),
         })),
         [],
     );
@@ -3039,12 +3000,12 @@ const LegendsView = ({ data, profileUid, profileName }: { data: MatchHistory[]; 
 
     const legendMatches = useMemo(
         () => selectedLegend
-            ? data.filter(m => normalizeLegendKey(m.legend) === selectedLegend.toLowerCase())
+            ? data.filter(m => m.legend === selectedLegend)
             : [],
         [data, selectedLegend]
     );
     const stats = useMemo(() => calculateStats(legendMatches), [legendMatches]);
-    const legendDisplayName = selectedLegend ? formatLegendDisplayName(selectedLegend) : '';
+    const legendDisplayName = selectedLegend ? legendName(selectedLegend) : '';
 
     return (
         <div style={{ animation: STATS_VIEW_ANIMATION }}>
@@ -3355,10 +3316,10 @@ const WeaponsView = ({ data }: { data: MatchHistory[] }) => {
                                         <td style={mapBreakdownLegendBodyCellStyle}>
                                             <div style={{ ...mapBreakdownLegendInnerStyle, alignItems: 'center' }}>
                                                 <img
-                                                    src={`${MAP_IMAGE_BASE}${leg.id}.png`}
+                                                    src={legendImage(leg.id)}
                                                     alt={leg.name}
                                                     style={{ width: '24px', height: '24px', borderRadius: '50%', objectFit: 'cover', flexShrink: 0 }}
-                                                    onError={(e) => { e.currentTarget.src = `${MAP_IMAGE_BASE}unknown.png`; }}
+                                                    onError={(e) => { e.currentTarget.src = legendImage(); }}
                                                 />
                                                 <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', minWidth: 0 }} title={leg.name}>{leg.name}</span>
                                             </div>
@@ -3415,7 +3376,7 @@ const TeammatesView = ({ data, profileUid, profileName }: { data: MatchHistory[]
                 if (!key) return;
 
                 const displayName = (tm.name || '').trim() || t('statistics.teammates.unknownTeammate');
-                const legend = (tm.legend || 'unknown').toLowerCase();
+                const legend = tm.legend ?? 'unknown';
                 const uid = normalizeTeammateUid(tm.uid);
 
                 if (!map[key]) {
@@ -3430,7 +3391,7 @@ const TeammatesView = ({ data, profileUid, profileName }: { data: MatchHistory[]
                         deaths: 0,
                         damage: 0,
                         placement: 0,
-                        legendCounts: {},
+                        legendCounts: Object.create(null),
                     };
                 }
 
@@ -3507,11 +3468,11 @@ const TeammatesView = ({ data, profileUid, profileName }: { data: MatchHistory[]
 
     const renderAvatar = (legend: string, size: number) => (
         <img
-            src={`/images/${legend}.png`}
-            alt={legend}
+            src={legendImage(legend)}
+            alt={legendName(legend)}
             style={{ width: size, height: size, objectFit: 'contain', borderRadius: '50%', flexShrink: 0 }}
             onError={(e) => {
-                e.currentTarget.src = '/images/unknown.png';
+                e.currentTarget.src = legendImage();
             }}
         />
     );
@@ -4205,7 +4166,7 @@ const StatisticsTab: React.FC<StatisticsTabProps> = ({
                     label: activeSubTab === 'MAPS'
                         ? t('statistics.premiumLock.bestMap', { defaultValue: 'Your best map' })
                         : t('statistics.premiumLock.bestLegend', { defaultValue: 'Your best legend' }),
-                    name: activeSubTab === 'MAPS' ? normalizeMapDisplayName(top.name) : top.name,
+                    name: activeSubTab === 'MAPS' ? mapName(top.name) : top.name,
                     stats: [
                         `${t('statistics.premiumLock.avgDamage', { defaultValue: 'Avg dmg' })} ${top.avgDamage.toLocaleString()}`,
                         `${t('statistics.premiumLock.avgPlace', { defaultValue: 'Avg place' })} #${top.avgPlacement}`,

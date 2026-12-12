@@ -7,10 +7,10 @@ import { getLoadoutRowTheme, getWeaponSilhouetteUrl, getWeaponSilhouetteScale, W
 import { MATCH_PANEL_BODY_PADDING, MATCH_TIMELINE_CONTENT_HEIGHT, matchTimelineContentStyle, matchTimelineRowGap, matchTimelineRowStyle, matchTimelineTimeStyle } from './matchPanelStyles';
 
 const isEmptyWeapon = (weapon?: string | null) =>
-    !weapon || weapon.trim() === '' || weapon.toLowerCase() === 'unknown';
+    !weapon;
 
 const weaponDisplayName = (weapon?: string | null) =>
-    weapon ? (SHORT_WEAPON_NAMES(weapon) ?? weapon.replace(/-/g, ' ')) : '-';
+    weapon ? (SHORT_WEAPON_NAMES.get(weapon) ?? weapon.replace(/-/g, ' ')) : '-';
 
 const weaponImageWrapStyle = {
     flex: 1,
@@ -24,9 +24,9 @@ const weaponImageWrapStyle = {
 const WeaponImage = ({ weapon }: { weapon?: string | null }) => {
     const [failed, setFailed] = useState(false);
     const displayName = weaponDisplayName(weapon);
-    const empty = isEmptyWeapon(weapon);
+    const src = weapon ? getWeaponSilhouetteUrl(weapon) : '';
 
-    if (empty || failed) {
+    if (!src || failed) {
         return (
             <div style={weaponImageWrapStyle}>
                 <span style={{ color: 'var(--color-text-faint)', fontSize: '10px', fontWeight: 700 }}>—</span>
@@ -39,7 +39,7 @@ const WeaponImage = ({ weapon }: { weapon?: string | null }) => {
     return (
         <div style={weaponImageWrapStyle}>
             <img
-                src={getWeaponSilhouetteUrl(weapon!)}
+                src={src}
                 alt={displayName}
                 title={displayName}
                 style={{

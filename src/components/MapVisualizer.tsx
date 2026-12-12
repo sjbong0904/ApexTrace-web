@@ -503,8 +503,7 @@ const MapVisualizer: React.FC<MapVisualizerProps> = ({ match, isPremium = false,
         return { segments: resultSegments, jumpMarkers: resultMarkers, displayPath: filtered };
     }, [validPath, match.map, matchTimeMs]);
 
-    /** Original map from Supabase, then reused from the image cache. */
-    const mapImgSrc = mapConfig?.img ? `/images/${mapConfig.img}` : null;
+    const mapImgSrc = mapConfig?.img ?? null;
     const isMapLoading = mapImgSrc !== null && loadedMapSrc !== mapImgSrc;
 
     return (
