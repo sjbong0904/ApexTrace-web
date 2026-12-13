@@ -2,6 +2,23 @@
 
 0.2.0부터의 항목은 release-please가 커밋 메시지로 작성합니다. 자세한 내용은 `docs/releasing.md`를 참고하세요.
 
+## [0.1.1](https://github.com/sjbong0904/ApexTrace-web/compare/v0.1.0...v0.1.1) (2026-12-13)
+
+
+### 새 기능
+
+* 메인페이지에 강조색 검색 버튼 추가와 스타일 정리 ([7bd5b27](https://github.com/sjbong0904/ApexTrace-web/commit/7bd5b27f71c59cd9daed9f6d153b4deb90311f06))
+* 메인페이지에 강조색 검색 버튼 추가와 스타일 정리 ([dce80a3](https://github.com/sjbong0904/ApexTrace-web/commit/dce80a3201c025d22ebfcea6b79169060005378c)), closes [#19](https://github.com/sjbong0904/ApexTrace-web/issues/19)
+* 메인페이지에 강조색 검색 버튼 추가와 스타일 정리 ([#20](https://github.com/sjbong0904/ApexTrace-web/issues/20)) ([7bd5b27](https://github.com/sjbong0904/ApexTrace-web/commit/7bd5b27f71c59cd9daed9f6d153b4deb90311f06))
+* 이름 규칙 통일, 이미지를 R2에서 불러오기 ([4b3c3bb](https://github.com/sjbong0904/ApexTrace-web/commit/4b3c3bbde336cda2fc5ff29fd43f688e621f66b3))
+* 이름 규칙 통일, 이미지를 R2에서 불러오기 ([09b0bb8](https://github.com/sjbong0904/ApexTrace-web/commit/09b0bb8f32cad246646e669222a95c87574d64c5)), closes [#16](https://github.com/sjbong0904/ApexTrace-web/issues/16)
+* 이름 규칙 통일, 이미지를 R2에서 불러오기 ([#22](https://github.com/sjbong0904/ApexTrace-web/issues/22)) ([4b3c3bb](https://github.com/sjbong0904/ApexTrace-web/commit/4b3c3bbde336cda2fc5ff29fd43f688e621f66b3))
+
+
+### 버그 수정
+
+* 'Unknown.' 같은 표기도 이름 없음으로 처리 ([1068a6e](https://github.com/sjbong0904/ApexTrace-web/commit/1068a6eb24baa4d16ebdc90f386aa6679e630448)), closes [#16](https://github.com/sjbong0904/ApexTrace-web/issues/16)
+
 ## 0.1.0 (2026-12-03)
 
 https://apextrace.sinizlab.com 첫 공개 버전입니다.
