@@ -1,8 +1,8 @@
 export const slug = (raw?: unknown): string | null => {
     if (typeof raw !== 'string') return null;
     const value = raw.trim().toLowerCase();
-    if (!value || value === 'unknown' || value === 'none') return null;
-    return value.replace(/['’.]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || null;
+    const id = value.replace(/['’.]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+    return id === '' || id === 'unknown' || id === 'none' ? null : id;
 };
 
 export function legendId(raw?: unknown): string | null {
