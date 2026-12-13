@@ -61,11 +61,13 @@ const formatLogName = (
 /** Small white silhouette of the weapon used in an event; hidden when unknown or the image is missing. */
 const EventWeapon = ({ weapon }: { weapon?: string | null }) => {
     const [failed, setFailed] = useState(false);
-    if (!weapon || failed || weapon.toLowerCase() === 'unknown') return null;
+    if (!weapon || failed) return null;
+    const src = getWeaponSilhouetteUrl(weapon);
+    if (!src) return null;
     const name = getWeaponDisplayName(weapon);
     return (
         <img
-            src={getWeaponSilhouetteUrl(weapon)}
+            src={src}
             alt={name}
             title={name}
             onError={() => setFailed(true)}

@@ -18,7 +18,9 @@ import './matchRow.css';
 import { CONTENT_MAX_WIDTH, NARROW_LAYOUT_WIDTH } from '../hooks/useWindowAutoResize';
 import { isIncompleteMatchStats } from '../utils/match';
 import type { Match } from '../types';
-import { formatRelativeTime, getRelativeTime, normalizeMapDisplayName } from '../utils/helpers';
+import { formatRelativeTime, getRelativeTime } from '../utils/helpers';
+import { legendImage } from '../utils/imagePaths';
+import { legendId, legendName, mapName } from '../utils/gameIds';
 import { getModeColor, getModeDisplayLabel, matchesHistoryTab } from '../utils/matchMode';
 import { resolveCurrentSeasonId } from '../utils/seasons';
 import { useSeasonsWithData } from '../utils/seasonAvailability';
@@ -63,7 +65,7 @@ type WebUser = {
     prestige: number;
     rankName: string;
     rankScore: number;
-    legend: string;
+    legend: string | null;
     avatar?: string | null;
 };
 
@@ -74,7 +76,7 @@ const emptyUser = (defaultName: string): WebUser => ({
     prestige: 0,
     rankName: '-',
     rankScore: 0,
-    legend: 'unknown',
+    legend: null,
     avatar: null,
 });
 
@@ -84,7 +86,7 @@ const toCandidate = (uid: string, stats: RemoteUserStats | null): SearchCandidat
     rank_name: stats?.rankName || 'Unranked',
     rank_score: stats?.rankScore || 0,
     level: stats?.level || 0,
-    legend: stats?.legend || 'unknown',
+    legend: stats?.legend ?? null,
 });
 
 const ProfileLoadingOverlay = ({ label }: { label: string }) => (
@@ -183,6 +185,7 @@ export default function SimpleWebApp() {
                 fetchHistoryByUid(candidate.uid),
             ]);
 
+            const legend = stats?.legend === undefined ? legendId(candidate.legend) : stats.legend;
             setUser({
                 uid: candidate.uid,
                 name: stats?.name || candidate.name,
@@ -190,7 +193,7 @@ export default function SimpleWebApp() {
                 prestige: stats?.prestige ?? 0,
                 rankName: stats?.rankName || candidate.rank_name || 'Unranked',
                 rankScore: stats?.rankScore ?? candidate.rank_score ?? 0,
-                legend: stats?.legend || candidate.legend || 'unknown',
+                legend,
                 avatar: stats?.avatar,
             });
             setHistory(playerHistory);
@@ -203,7 +206,7 @@ export default function SimpleWebApp() {
                 rankScore: stats?.rankScore ?? candidate.rank_score ?? 0,
                 level: stats?.level ?? candidate.level ?? 0,
                 prestige: stats?.prestige ?? 0,
-                legend: stats?.legend || candidate.legend || 'unknown',
+                legend: legend ?? '',
             }));
             if (updateHash) {
                 navigateTo({ view: tab === 'STATISTICS' ? 'statistics' : 'history', uid: candidate.uid }, 'push');
@@ -353,7 +356,7 @@ export default function SimpleWebApp() {
             rank_name: 'Unranked',
             rank_score: 0,
             level: 0,
-            legend: 'unknown',
+            legend: null,
         });
         setSearchResetKey((k) => k + 1);
     };
@@ -723,7 +726,7 @@ export default function SimpleWebApp() {
                                                 const isIncomplete = isIncompleteMatchStats(match);
                                                 const displayRank = (match.placement === 1 || match.placement === '1') ? 1 : match.placement;
                                                 const isExpanded = expandedMatchIds.includes(matchId);
-                                                const legendFile = (match.legend || 'unknown').toLowerCase();
+                                                const portrait = legendImage(match.legend);
                                                 const timePart = getRelativeTime(match.endTime || match.startTime);
                                                 const timeLabel = formatRelativeTime(timePart, t);
                                                 const gameMode = getModeDisplayLabel(match.mode);
@@ -803,16 +806,16 @@ export default function SimpleWebApp() {
                                                                     style={isNarrowLayout ? { width: '32px', height: '32px' } : undefined}
                                                                 >
                                                                     <img
-                                                                        src={`/images/${legendFile}.png`}
-                                                                        alt={match.legend || '?'}
+                                                                        src={portrait}
+                                                                        alt={legendName(match.legend)}
                                                                         onError={(e) => {
-                                                                            (e.target as HTMLImageElement).src = '/images/unknown.png';
+                                                                            e.currentTarget.src = legendImage();
                                                                         }}
                                                                     />
                                                                 </div>
                                                                 <div className="mr-meta">
-                                                                    <div className="mr-map" title={normalizeMapDisplayName(match.map)}>
-                                                                        {normalizeMapDisplayName(match.map)}
+                                                                    <div className="mr-map" title={mapName(match.map)}>
+                                                                        {mapName(match.map)}
                                                                     </div>
                                                                     <div className="mr-sub">
                                                                         <span style={{ color: modeColor }}>{gameMode}</span>

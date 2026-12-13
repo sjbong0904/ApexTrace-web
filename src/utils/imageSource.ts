@@ -1,26 +1,18 @@
 import { useEffect, useState, type ReactNode } from 'react';
 
-/** App-facing path. The files are not in the package; they are saved under Overwolf app data after download. */
-export const LOCAL_IMAGE_ROOT = '/images';
+import { LOCAL_IMAGE_ROOT } from './imagePaths';
 
-/**
- * Source of truth. A file that is not on disk yet is downloaded from here once.
- * `images-v2` (2026-12-03) holds the compressed files and the WebP maps (docs/IMAGE-EGRESS.md).
- * The old `images` bucket is left exactly as it was for builds up to v0.0.15.
- */
-export const REMOTE_IMAGE_ROOT =
-    'https://ureuzkxyyozzzluzawwr.supabase.co/storage/v1/object/public/images-v2';
+export const IMAGE_SET_VERSION = 1;
+export const REMOTE_IMAGE_ROOT = 'https://img.sinizlab.com';
 
-/** Both buckets: URLs stored in the DB (`weapons.image_url`) still point at the old `images` bucket. */
-const REMOTE_MARKERS = ['/object/public/images-v2/', '/object/public/images/'];
+const LOCAL_IMAGE_PREFIX = `${LOCAL_IMAGE_ROOT}/`;
+const REMOTE_IMAGE_PREFIX = `${REMOTE_IMAGE_ROOT}/`;
+const VERSIONED_IMAGE_PATH = /^v[1-9]\d*\/[a-z0-9-]+\/[a-z0-9-]+\.(png|webp)$/;
 
-/** File path inside either image bucket, or null when this is not a bucket URL. */
-function bucketFileOf(url: string): string | null {
-    for (const marker of REMOTE_MARKERS) {
-        const at = url.indexOf(marker);
-        if (at >= 0) return decodeURIComponent(url.slice(at + marker.length));
-    }
-    return null;
+function versionedImagePath(url: string): string | null {
+    if (!url.startsWith(REMOTE_IMAGE_PREFIX)) return null;
+    const path = url.slice(REMOTE_IMAGE_PREFIX.length);
+    return VERSIONED_IMAGE_PATH.test(path) ? path : null;
 }
 
 const memory = new Map<string, string>();
@@ -38,51 +30,30 @@ const DISK_DIR = 'image-cache';
 const IDB_NAME = 'apex-image-store';
 const IDB_STORE = 'files';
 
-function cleanFile(file: string): string {
-    return file.replace(/^\/+/, '');
-}
+const isAbsoluteUrl = (value: string): boolean => /^[a-z][a-z\d+.-]*:|^\/\//i.test(value);
 
-/** `events/kill.png` or a full images URL → `/images/events/kill.png`. */
 export function localImageUrl(fileOrUrl: string): string {
-    if (!fileOrUrl) return fileOrUrl;
-    if (fileOrUrl.startsWith(`${LOCAL_IMAGE_ROOT}/`)) return fileOrUrl;
-    const file = bucketFileOf(fileOrUrl) ?? cleanFile(fileOrUrl);
-    if (file.startsWith('http://') || file.startsWith('https://')) return fileOrUrl;
-    return `${LOCAL_IMAGE_ROOT}/${file}`;
+    if (!fileOrUrl || fileOrUrl.startsWith(LOCAL_IMAGE_PREFIX)) return fileOrUrl;
+    const path = versionedImagePath(fileOrUrl);
+    if (path) return `${LOCAL_IMAGE_PREFIX}${path.slice(path.indexOf('/') + 1)}`;
+    if (isAbsoluteUrl(fileOrUrl)) return fileOrUrl;
+    return `${LOCAL_IMAGE_PREFIX}${fileOrUrl.replace(/^\/+/, '')}`;
 }
 
-/**
- * Historical name: previews are no longer shipped (package size).
- * Callers still get the canonical `/images/<file>` path, cached after the first Supabase fetch.
- */
-export function previewImageUrl(fileOrUrl: string): string {
-    const local = localImageUrl(fileOrUrl);
-    const prefix = `${LOCAL_IMAGE_ROOT}/preview/`;
-    if (local.startsWith(prefix)) return `${LOCAL_IMAGE_ROOT}/${local.slice(prefix.length)}`;
-    return local;
-}
-
-/** Same file on Supabase (always the current bucket, also for old-bucket URLs). */
 export function remoteImageUrl(fileOrUrl: string): string {
-    if (!fileOrUrl) return fileOrUrl;
-    let file = fileOrUrl;
-    if (file.startsWith(`${LOCAL_IMAGE_ROOT}/`)) file = file.slice(LOCAL_IMAGE_ROOT.length + 1);
-    else file = bucketFileOf(file) ?? file;
-    file = cleanFile(file);
-    if (file.startsWith('preview/')) file = file.slice('preview/'.length);
-    if (file.startsWith('http://') || file.startsWith('https://')) return file;
-    const encoded = file.split('/').map((part) => encodeURIComponent(decodeURIComponent(part))).join('/');
-    return `${REMOTE_IMAGE_ROOT}/${encoded}`;
+    if (!fileOrUrl || isAbsoluteUrl(fileOrUrl)) return fileOrUrl;
+    const file = fileOrUrl.startsWith(LOCAL_IMAGE_PREFIX)
+        ? fileOrUrl.slice(LOCAL_IMAGE_PREFIX.length)
+        : fileOrUrl.replace(/^\/+/, '');
+    return `${REMOTE_IMAGE_PREFIX}v${IMAGE_SET_VERSION}/${file}`;
 }
 
 function fileFromLocalUrl(localUrl: string): string | null {
     try {
-        const url = new URL(localUrl, window.location.origin);
-        const prefix = `${LOCAL_IMAGE_ROOT}/`;
-        if (!url.pathname.startsWith(prefix)) return null;
-        let file = decodeURIComponent(url.pathname.slice(prefix.length));
-        if (file.startsWith('preview/')) file = file.slice('preview/'.length);
-        return file || null;
+        const base = new URL(window.location.href);
+        const url = new URL(localUrl, base);
+        if (url.protocol !== base.protocol || url.host !== base.host || !url.pathname.startsWith(LOCAL_IMAGE_PREFIX)) return null;
+        return url.pathname.slice(LOCAL_IMAGE_PREFIX.length) || null;
     } catch {
         return null;
     }
@@ -111,11 +82,6 @@ function base64ToBlob(b64: string, type: string): Blob {
     const bytes = new Uint8Array(binary.length);
     for (let i = 0; i < binary.length; i += 1) bytes[i] = binary.charCodeAt(i);
     return new Blob([bytes], { type });
-}
-
-function safeRelative(file: string): string {
-    const parts = file.split('/').filter((part) => part && part !== '.' && part !== '..');
-    return `${DISK_DIR}\\${parts.join('\\')}.b64`;
 }
 
 type IoResult = { success?: boolean; exist?: boolean; found?: boolean; content?: string; path?: string };
@@ -169,7 +135,7 @@ function diskRoot(): Promise<string | null> {
 }
 
 function diskFile(root: string, file: string): string {
-    return `${root}\\${safeRelative(file)}`;
+    return `${root}\\${DISK_DIR}\\${file.replaceAll('/', '\\')}.b64`;
 }
 
 function fileExists(path: string): Promise<boolean> {
@@ -195,6 +161,7 @@ function readBase64(path: string): Promise<string | null> {
 function writeBase64(path: string, content: string): Promise<boolean> {
     const io = overwolfIo();
     if (!io) return Promise.resolve(false);
+    // Overwolf creates the file and any missing parent directories.
     return new Promise((resolve) => {
         io.writeFileContents(path, content, 'UTF8', false, (result) => {
             resolve(result?.success !== false);
@@ -249,13 +216,14 @@ function remember(remoteUrl: string, blob: Blob): string {
 
 /** Disk (Overwolf app data) or IndexedDB hit → blob URL. Miss → one Supabase download, then saved. */
 export function cachedObjectUrl(remoteUrl: string): Promise<string> {
+    if (!remoteUrl) return Promise.resolve('');
     const remembered = memory.get(remoteUrl);
     if (remembered) return Promise.resolve(remembered);
     const pending = inflight.get(remoteUrl);
     if (pending) return pending;
 
     const task = (async () => {
-        const file = fileFromLocalUrl(localImageUrl(remoteUrl));
+        const file = versionedImagePath(remoteUrl);
         try {
             const root = await diskRoot();
             if (root && file) {
@@ -328,17 +296,20 @@ function patchImageSrc(): void {
             }
             const file = typeof value === 'string' ? fileFromLocalUrl(value) : null;
             if (!file) {
+                delete img.dataset.imageWanted;
                 set.call(img, value);
                 return;
             }
+            const remote = remoteImageUrl(file);
+            if (img.dataset.imageWanted === file && get.call(img) === remote) return;
             img.dataset.imageWanted = file;
-            const hit = memory.get(remoteImageUrl(file));
+            const hit = memory.get(remote);
             if (hit) {
                 assignImageSrc(img, hit);
                 return;
             }
             assignImageSrc(img, IMAGE_PLACEHOLDER);
-            void cachedObjectUrl(remoteImageUrl(file)).then((url) => {
+            void cachedObjectUrl(remote).then((url) => {
                 if (!img.isConnected || img.dataset.imageWanted !== file) return;
                 assignImageSrc(img, url);
             });
@@ -393,7 +364,7 @@ export function startImageCache(): Promise<void> {
         .catch(() => undefined);
 }
 
-/** Saved file when we already have it, otherwise the Supabase download (which is then saved). */
+/** Saved file when we already have it, otherwise the CDN download (which is then saved). */
 export function useLocalImage(url: string | null | undefined): string {
     const remote = url ? remoteImageUrl(url) : '';
     const [src, setSrc] = useState(() => peekStoredUrl(url));

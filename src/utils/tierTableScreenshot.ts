@@ -1,5 +1,6 @@
 import html2canvas from 'html2canvas';
 
+import { cachedObjectUrl, remoteImageUrl } from './imageSource';
 import { APEXTRACE_LOGO, type TierTableMode } from './tierTableData';
 
 const APEXTRACE_PICTURES_DIR = 'ApexTrace';
@@ -25,19 +26,16 @@ type SaveFilePickerWindow = Window & {
 
 export const waitForCaptureImages = async (root: HTMLElement): Promise<void> => {
     const images = Array.from(root.querySelectorAll('img'));
-    await Promise.all(
-        images.map(
-            (img) =>
-                new Promise<void>((resolve) => {
-                    if (img.complete) {
-                        resolve();
-                        return;
-                    }
-                    img.onload = () => resolve();
-                    img.onerror = () => resolve();
-                }),
-        ),
-    );
+    await Promise.all(images.map(async (img) => {
+        // A loaded placeholder marks the img complete before the cache resolves.
+        const file = img.dataset.imageWanted;
+        if (file) await cachedObjectUrl(remoteImageUrl(file));
+        if (img.complete) return;
+        await new Promise<void>((resolve) => {
+            img.onload = () => resolve();
+            img.onerror = () => resolve();
+        });
+    }));
 };
 
 export const drawTierTableWatermark = (

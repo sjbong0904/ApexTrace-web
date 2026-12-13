@@ -1,6 +1,6 @@
-import type { Match, MatchEvent } from '../types';
+import type { Match, MatchEvent, WeaponTimelineEntry } from '../types';
 import { normalizeWeaponCombat, normalizeWeaponThreats } from './weaponCombat';
-import { normalizeMapDisplayName } from './helpers';
+import { legendId, mapId, weaponId } from './gameIds';
 
 type JsonObject = Record<string, unknown>;
 type MaybeMatch = Partial<Match> & JsonObject;
@@ -9,6 +9,7 @@ type MaybeMatch = Partial<Match> & JsonObject;
 const PRIVATE_KEYS = ['startPos', 'endPos', 'isDead'];
 /** `_`-prefixed keys are runtime state except the client's own detail marker. */
 const KEEP_UNDERSCORE_KEYS = new Set(['_detailLoaded', '_detailVersion']);
+const TIMELINE_WEAPON_KEYS = ['primary', 'secondary', 'previousPrimary', 'previousSecondary', 'equipped'] as const;
 
 const isObject = (value: unknown): value is JsonObject =>
     typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -44,20 +45,15 @@ export const normalizeMatchForFrontend = (input: unknown): Match | null => {
     const matchId = toStringValue(source.matchId ?? source.startTime);
     if (!matchId) return null;
 
-    const events = toArray<MatchEvent>(source.events);
-    const weaponCombat = normalizeWeaponCombat(
-        source.weaponCombat,
-    );
-    const weaponThreats = normalizeWeaponThreats(source.weaponThreats);
-
+    const rawMap = typeof source.map === 'string' ? source.map.trim().toLowerCase() : null;
     const normalized = {
         ...source,
         matchId,
         platformId: (source.platformId ?? null) as string | null,
         playerName: toStringValue(source.playerName, ''),
         mode: toStringValue(source.mode, 'Unknown'),
-        map: normalizeMapDisplayName(toStringValue(source.map, 'Unknown')),
-        legend: (source.legend === undefined ? null : source.legend) as string | null,
+        map: rawMap === 'null' ? null : mapId(rawMap),
+        legend: legendId(source.legend),
         placement: source.placement === null
             ? null
             : (source.placement === undefined ? 0 : source.placement) as number | string | null,
@@ -86,16 +82,26 @@ export const normalizeMatchForFrontend = (input: unknown): Match | null => {
         startTime: toNumber(source.startTime),
         endTime: toNumber(source.endTime),
         loadout: {
-            primary: (loadout.primary ?? null) as string | null,
-            secondary: (loadout.secondary ?? null) as string | null,
+            primary: weaponId(loadout.primary),
+            secondary: weaponId(loadout.secondary),
         },
-        weaponCombat,
-        weaponThreats,
+        weaponCombat: normalizeWeaponCombat(source.weaponCombat),
+        weaponThreats: normalizeWeaponThreats(source.weaponThreats),
         path: toArray(source.path),
         ringRounds: toArray(source.ringRounds),
-        weaponTimeline: toArray(source.weaponTimeline),
-        events,
-        teamStats: toArray(source.teamStats),
+        weaponTimeline: toArray<WeaponTimelineEntry>(source.weaponTimeline).map(entry => {
+            const normalizedEntry = { ...entry };
+            for (const key of TIMELINE_WEAPON_KEYS) {
+                if (entry?.[key] !== undefined) normalizedEntry[key] = weaponId(entry[key]);
+            }
+            return normalizedEntry;
+        }),
+        events: toArray<MatchEvent>(source.events).map(event =>
+            event?.weapon === undefined ? event : { ...event, weapon: weaponId(event.weapon) }),
+        teamStats: toArray<Match['teamStats'][number]>(source.teamStats).map(member => ({
+            ...member,
+            legend: legendId(member?.legend),
+        })),
         teammateKills: toObject(source.teammateKills, {}),
         missingSignals: Array.isArray(source.missingSignals) && source.missingSignals.length > 0
             ? source.missingSignals as string[]

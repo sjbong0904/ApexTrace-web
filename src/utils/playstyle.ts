@@ -138,7 +138,7 @@ export function extractPlaystyleSignals(match: Match, outsideRingMs?: number | n
 }
 
 /** Ground distance in map units; jumps (respawn / redeploy) longer than 5 m-scale are skipped. */
-export const calculateTotalDistance = (path: Match['path'], mapName: string): number => {
+export const calculateTotalDistance = (path: Match['path'], mapName: string | null): number => {
     if (!path || !Array.isArray(path) || path.length < 2) return 0;
     const config = getMapConfig(mapName);
     const scale = config?.scale || 30;

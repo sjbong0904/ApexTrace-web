@@ -1,6 +1,8 @@
 import { LEGENDS_LIST } from './gameData';
+import { legendId, legendName, weaponId } from './gameIds';
+import { legendImage } from './imagePaths';
 import { WEAPONS_DB, type WeaponCategory } from './WeaponsData';
-import { getWeaponDisplayName, getWeaponSilhouetteUrl, getWeaponTagTheme } from './weaponTheme';
+import { findWeaponByLoadoutId, getWeaponDisplayName, getWeaponSilhouetteUrl, getWeaponTagTheme } from './weaponTheme';
 
 export type TierTableMode = 'legend' | 'weapon';
 
@@ -21,8 +23,7 @@ export interface TierTableState {
     assignments: Record<string, string[]>;
 }
 
-const IMAGE_BASE = '/images';
-export const TIER_FALLBACK_IMG = `${IMAGE_BASE}/unknown.png`;
+export const TIER_FALLBACK_IMG = legendImage();
 export const APEXTRACE_LOGO = '/icons/IconMouseOver.png';
 
 export const DEFAULT_TIER_LABELS = ['S', 'A', 'B', 'C', 'D', 'F'];
@@ -64,20 +65,11 @@ export const TIER_COLOR_CYCLE = [
     '#e17055',
 ];
 
-export const formatLegendLabel = (slug: string): string =>
-    slug
-        .split(/\s+/)
-        .filter(Boolean)
-        .map((w) => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase())
-        .join(' ');
-
-export const getLegendImageUrl = (slug: string): string => `${IMAGE_BASE}/${slug}.png`;
-
 export const buildLegendItems = (): TierTableItem[] =>
-    LEGENDS_LIST.map((slug) => ({
-        id: slug,
-        label: formatLegendLabel(slug),
-        image: getLegendImageUrl(slug),
+    LEGENDS_LIST.map((id) => ({
+        id,
+        label: legendName(id),
+        image: legendImage(id),
     }));
 
 export const buildWeaponItems = (): TierTableItem[] => {
@@ -149,9 +141,23 @@ export const loadTableState = (mode: TierTableMode): TierTableState => {
         if (!raw) return createDefaultTableState();
         const parsed = JSON.parse(raw) as TierTableState;
         if (!parsed?.tiers?.length) return createDefaultTableState();
+        const assigned = new Set<string>();
+        const assignments = Object.fromEntries(Object.entries(parsed.assignments ?? {}).map(([tier, items]) => [
+            tier,
+            items.map(raw => {
+                const legend = legendId(raw);
+                if (legend && LEGENDS_LIST.includes(legend)) return legend;
+                if (mode === 'weapon') return weaponId(raw);
+                return findWeaponByLoadoutId(raw)?.id ?? legend;
+            }).filter((id): id is string => {
+                if (!id || assigned.has(id)) return false;
+                assigned.add(id);
+                return true;
+            }),
+        ]));
         return {
             tiers: normalizeTierRows(parsed.tiers),
-            assignments: parsed.assignments ?? {},
+            assignments,
         };
     } catch {
         return createDefaultTableState();

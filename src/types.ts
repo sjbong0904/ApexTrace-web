@@ -2,7 +2,7 @@ export interface MatchEvent {
     type: 'kill' | 'death' | 'knockdown' | 'assist' | 'damage' | 'ring_damage' | 'ability_used' | 'item_dibs' | 'team_revive_attempt' | 'team_respawn_success' | 'revive' | 'respawn';
     attacker?: string;
     victim?: string;
-    weapon?: string;
+    weapon?: string | null;
     damageAmount?: number;
     desc?: string;
     timestamp: number;
@@ -75,7 +75,7 @@ export interface Match {
     playerName: string;
     
     mode: string;
-    map: string;
+    map: string | null;
     legend: string | null;
     
     /** Null when GEP tabs were untrusted (incomplete match). */
@@ -127,7 +127,7 @@ export interface Match {
     teamStats: {
         uid: string | null;
         name: string; 
-        legend: string;
+        legend: string | null;
         kills?: number;
     }[];
     teammateKills?: Record<string, number>;

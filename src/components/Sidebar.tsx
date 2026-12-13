@@ -7,8 +7,10 @@ import {
 import { GiBullets, GiGunshot } from 'react-icons/gi';
 import { useTranslation } from 'react-i18next';
 import { hasUsableMatchStats, type MatchHistory } from '../utils/match';
-import { formatFullRankName, isKnownLegend } from '../utils/helpers';
-import { getWeaponTagTheme, getLegendImageId, getWeaponImageId, getWeaponDisplayName, type WeaponTagTier } from '../utils/weaponTheme';
+import { formatFullRankName } from '../utils/helpers';
+import { legendImage, rankImage } from '../utils/imagePaths';
+import { legendName } from '../utils/gameIds';
+import { getWeaponTagTheme, getWeaponDisplayName, type WeaponTagTier } from '../utils/weaponTheme';
 import ProfileTagIcon from './ProfileTagIcon';
 import ProfileRecordView from './ProfileRecordView';
 import { hasAccountRecord } from '../utils/accountRecord';
@@ -225,8 +227,8 @@ const Sidebar: React.FC<SidebarProps> = ({
         const totalGames = recent.length;
 
         let totalKills = 0, totalDamage = 0, totalPlacement = 0, totalWins = 0, totalTop5 = 0, totalAssists = 0;
-        const legendStats: Record<string, { count: number; kills: number; placement: number }> = {};
-        const weaponStats: Record<string, { count: number; kills: number; damage: number }> = {};
+        const legendStats: Record<string, { count: number; kills: number; placement: number }> = Object.create(null);
+        const weaponStats: Record<string, { count: number; kills: number; damage: number }> = Object.create(null);
 
         recent.forEach(match => {
             if (!hasUsableMatchStats(match)) return;
@@ -238,19 +240,18 @@ const Sidebar: React.FC<SidebarProps> = ({
             if (p === 1) totalWins++;
             if (p <= 5) totalTop5++;
             // Unknown/missing legend buckets pollute tags; volume (kills/games) still counts above.
-            const legendName = match.legend;
-            if (legendName && isKnownLegend(legendName)) {
-                if (!legendStats[legendName]) legendStats[legendName] = { count: 0, kills: 0, placement: 0 };
-                legendStats[legendName].count++;
-                legendStats[legendName].kills += k;
-                legendStats[legendName].placement += p;
+            const legend = match.legend;
+            if (legend) {
+                if (!legendStats[legend]) legendStats[legend] = { count: 0, kills: 0, placement: 0 };
+                legendStats[legend].count++;
+                legendStats[legend].kills += k;
+                legendStats[legend].placement += p;
             }
-            [match.loadout?.primary, match.loadout?.secondary].forEach(rawName => {
-                if (!rawName || rawName === 'unknown' || rawName === 'none') return;
-                const key = rawName;
-                if (!weaponStats[key]) weaponStats[key] = { count: 0, kills: 0, damage: 0 };
-                weaponStats[key].count++;
-                weaponStats[key].damage += d;
+            [match.loadout?.primary, match.loadout?.secondary].forEach(id => {
+                if (!id) return;
+                if (!weaponStats[id]) weaponStats[id] = { count: 0, kills: 0, damage: 0 };
+                weaponStats[id].count++;
+                weaponStats[id].damage += d;
             });
             const combat = match.weaponCombat || {};
             const combatKeys = Object.keys(combat);
@@ -264,7 +265,7 @@ const Sidebar: React.FC<SidebarProps> = ({
             } else {
                 // Legacy matches without weaponCombat: keep previous loadout attribution.
                 [match.loadout?.primary, match.loadout?.secondary].forEach(rawName => {
-                    if (!rawName || rawName === 'unknown' || rawName === 'none') return;
+                    if (!rawName) return;
                     if (!weaponStats[rawName]) weaponStats[rawName] = { count: 0, kills: 0, damage: 0 };
                     weaponStats[rawName].kills += k;
                 });
@@ -319,7 +320,7 @@ const Sidebar: React.FC<SidebarProps> = ({
                     shineGradient: theme.shineGradient,
                     themeColor: theme.themeColor,
                     weaponTier: 'god',
-                    imageId: getWeaponImageId(key),
+                    imageId: key,
                     imageType: 'weapon',
                 });
             } else if (pickRate >= 0.3 && (avgWpnKills >= 2.5 || avgWpnDmg >= 700)) {
@@ -333,7 +334,7 @@ const Sidebar: React.FC<SidebarProps> = ({
                     bgGradient: theme.bgGradient,
                     themeColor: theme.themeColor,
                     weaponTier: 'master',
-                    imageId: getWeaponImageId(key),
+                    imageId: key,
                     imageType: 'weapon',
                 });
             } else if (pickRate >= 0.35) {
@@ -346,7 +347,7 @@ const Sidebar: React.FC<SidebarProps> = ({
                     score: 72,
                     themeColor: theme.themeColor,
                     weaponTier: 'user',
-                    imageId: getWeaponImageId(key),
+                    imageId: key,
                     imageType: 'weapon',
                 });
             }
@@ -356,15 +357,15 @@ const Sidebar: React.FC<SidebarProps> = ({
             const pickRate = lstats.count / totalGames;
             const avgLegRank = lstats.placement / lstats.count;
             const avgLegKills = lstats.kills / lstats.count;
-            const legendKey = name.toLowerCase().replace(/[^a-z]/g, '');
-            const legendLocalizedName = t(`sidebar.legendNames.${legendKey}`, name);
+            const legendKey = name.replace(/[^a-z]/g, '');
+            const legendLocalizedName = t(`sidebar.legendNames.${legendKey}`, legendName(name));
 
             if (pickRate >= 0.8)
-                tags.push({ label: `${legendLocalizedName}${t('sidebar.tags.suffix.oneTrick')}`, desc: t('sidebar.tags.desc.legendOneTrick'), icon: <FaGem />, color: '#fff', score: 98, bgGradient: getDynamicGradient(legendKey), imageId: getLegendImageId(name), imageType: 'legend' });
+                tags.push({ label: `${legendLocalizedName}${t('sidebar.tags.suffix.oneTrick')}`, desc: t('sidebar.tags.desc.legendOneTrick'), icon: <FaGem />, color: '#fff', score: 98, bgGradient: getDynamicGradient(legendKey), imageId: name, imageType: 'legend' });
             else if (pickRate >= 0.3 && (avgLegRank <= 5 || avgLegKills >= 3))
-                tags.push({ label: `${legendLocalizedName}${t('sidebar.tags.suffix.master')}`, desc: t('sidebar.tags.desc.legendMaster'), icon: <FaMedal />, color: '#fff', score: 96, bgGradient: getDynamicGradient(legendKey), imageId: getLegendImageId(name), imageType: 'legend' });
+                tags.push({ label: `${legendLocalizedName}${t('sidebar.tags.suffix.master')}`, desc: t('sidebar.tags.desc.legendMaster'), icon: <FaMedal />, color: '#fff', score: 96, bgGradient: getDynamicGradient(legendKey), imageId: name, imageType: 'legend' });
             else if (pickRate >= 0.4)
-                tags.push({ label: `${legendLocalizedName}${t('sidebar.tags.suffix.main')}`, desc: t('sidebar.tags.desc.legendMain'), icon: <FaStar />, color: '#a29bfe', score: 76, imageId: getLegendImageId(name), imageType: 'legend' });
+                tags.push({ label: `${legendLocalizedName}${t('sidebar.tags.suffix.main')}`, desc: t('sidebar.tags.desc.legendMain'), icon: <FaStar />, color: '#a29bfe', score: 76, imageId: name, imageType: 'legend' });
         });
 
         const MAX_WEAPON_TAGS = 2;
@@ -425,7 +426,7 @@ const Sidebar: React.FC<SidebarProps> = ({
                 justifyContent: 'center',
             }}>
                 <div style={{ opacity: 0.3, textAlign: 'center', padding: '20px' }}>
-                    <img src="/images/unknown.png" alt="Logo" style={{ width: '80px', marginBottom: '15px', filter: 'grayscale(100%)' }} />
+                    <img src={legendImage()} alt="Logo" style={{ width: '80px', marginBottom: '15px', filter: 'grayscale(100%)' }} />
                     <div style={{ fontSize: '18px', fontWeight: 'bold' }}>ApexTrace</div>
                     <span style={{ fontSize: '12px', fontWeight: 'normal', lineHeight: '1.4', display: 'block' }}>{t('sidebar.emptyNotice')}</span>
                 </div>
@@ -433,21 +434,11 @@ const Sidebar: React.FC<SidebarProps> = ({
         );
     }
 
-    const getRankAsset = (rankName: string): string => {
-        if (!rankName || rankName === '-' || rankName === 'Waiting...' || rankName === 'Unranked')
-            return '/images/unranked.png';
-        const tier = rankName.split(' ')[0].toLowerCase();
-        if (tier === 'apex')
-            return '/images/predator.png';
-        return `/images/${tier}.png`;
-    };
-
-    const rankIcon = getRankAsset(user.rankName || '');
+    const rankIcon = rankImage(user.rankName);
     const displayRankName = user.rankName === 'Apex Predator'
         ? t('favorites.predator')
         : formatFullRankName(user.rankName, user.rankDiv);
-    const legendName = user.legend ? user.legend.toLowerCase() : 'unknown';
-    const displayImage = `/images/${legendName}.png`;
+    const displayImage = legendImage(user.legend);
     const avatarSize = dense ? '56px' : effectiveMode === 'compact' ? '72px' : '100px';
     const rankIconSize = dense ? '24px' : effectiveMode === 'compact' ? '28px' : '40px';
     const containerPadding = effectiveMode === 'compact' ? '20px 15px' : '30px 20px';

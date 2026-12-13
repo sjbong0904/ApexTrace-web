@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { formatMatchTime, toGameElapsedMs } from '../utils/helpers';
+import { legendImage } from '../utils/imagePaths';
 import type { Match } from '../types';
 import { FaInfoCircle } from 'react-icons/fa';
 import { useTranslation } from 'react-i18next';
 import { c } from '../theme';
 import { getBestWeapon } from '../utils/weaponMatchStats';
-import { getWeaponDisplayName, getWeaponSilhouetteScale, getWeaponSilhouetteUrl, getWeaponCardBackground, WHITE_SILHOUETTE_FILTER, PROFILE_IMAGE_BASE, WEAPON_CARD_TEXT_WIDTH } from '../utils/weaponTheme';
+import { getWeaponDisplayName, getWeaponSilhouetteScale, getWeaponSilhouetteUrl, getWeaponCardBackground, WHITE_SILHOUETTE_FILTER, WEAPON_CARD_TEXT_WIDTH } from '../utils/weaponTheme';
 import { COMPARISON_MIN_SAMPLE, type RecentComparison } from '../utils/matchComparison';
 import {
     getDamagePerKnock,
@@ -193,6 +194,7 @@ const BestWeaponCard = ({ match }: { match: Match }) => {
     }
 
     const scale = getWeaponSilhouetteScale(best.id);
+    const silhouette = getWeaponSilhouetteUrl(best.id);
     const holdMin = best.holdMs > 0 ? Math.max(1, Math.round(best.holdMs / 60000)) : null;
 
     return (
@@ -208,9 +210,9 @@ const BestWeaponCard = ({ match }: { match: Match }) => {
             textShadow: c.playstyleTextShadow,
         }}>
             <MarqueeLabel style={{ ...overviewLabelStyle, color: c.playstyleLabel, maxWidth: WEAPON_CARD_TEXT_WIDTH }}>{t('matchStats.bestWeapon', { defaultValue: 'Best weapon' })}</MarqueeLabel>
-            {!imgFailed && (
+            {silhouette && !imgFailed && (
                 <img
-                    src={getWeaponSilhouetteUrl(best.id)}
+                    src={silhouette}
                     alt=""
                     aria-hidden
                     onError={() => setImgFailed(true)}
@@ -242,7 +244,7 @@ const BestWeaponCard = ({ match }: { match: Match }) => {
 };
 
 interface TeammateSlotProps {
-    teammate?: { uid: unknown; name: string; legend?: string; kills: number };
+    teammate?: { uid: unknown; name: string; legend?: string | null; kills: number };
     hovered: boolean;
     onClick?: () => void;
     onHover: (on: boolean) => void;
@@ -264,7 +266,7 @@ const TeammateSlot = ({ teammate, hovered, onClick, onHover }: TeammateSlotProps
         );
     }
 
-    const legendFile = (teammate.legend || 'unknown').toLowerCase();
+    const portrait = legendImage(teammate.legend);
 
     // Same skeleton as the best-weapon card: label top-left, value + sub line bottom-left,
     // picture on the right (legend portrait fading into the card like the weapon silhouette).
@@ -288,7 +290,7 @@ const TeammateSlot = ({ teammate, hovered, onClick, onHover }: TeammateSlotProps
         >
             {!imgFailed && (
                 <img
-                    src={`${PROFILE_IMAGE_BASE}/${legendFile}.png`}
+                    src={portrait}
                     alt=""
                     aria-hidden
                     onError={() => setImgFailed(true)}

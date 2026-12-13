@@ -1,56 +1,24 @@
-import { MAP_DATA as LOCAL_MAP_DATA, mapImageFile, type MapConfig } from './constants';
+import { MAP_DATA as LOCAL_MAP_DATA, UNKNOWN_MAP_CONFIG, type MapConfig } from './constants';
+import { legendId, mapId, mapName } from './gameIds';
+import { mapImage } from './imagePaths';
 import type { Season } from './match';
 
 /** Season 30 Split 1 start (World's Edge layout refresh). Fallback if seasons not loaded. */
 export const WORLDS_EDGE_S30_START_MS = Date.parse('2026-08-04T17:00:00.000Z');
 
-const isBlankOrUnknownMapToken = (value: string | null | undefined): boolean => {
-    if (value == null) return true;
-    const lower = String(value).trim().toLowerCase();
-    return !lower || lower === 'unknown' || lower === 'none' || lower === 'null';
-};
-
-/** Normalize GEP raw ids / UNKNOWN tokens to display names used in history & stats. */
-export const normalizeMapDisplayName = (raw: string | null | undefined): string => {
-    if (isBlankOrUnknownMapToken(raw)) return 'Unknown';
-    const trimmed = String(raw).trim();
-    const lower = trimmed.toLowerCase();
-
-    if (
-        lower.includes('desertlands')
-        || lower === "world's edge"
-        || lower === 'worlds edge'
-        || (lower.includes('world') && lower.includes('edge'))
-    ) {
-        return "World's Edge";
-    }
-    if (lower.includes('canyonlands') || (lower.includes('canyon') && !lower.includes('staging'))) {
-        return 'Kings Canyon';
-    }
-    if (lower.includes('olympus')) return 'Olympus';
-    if (lower.includes('tropic') || lower.includes('storm')) return 'Storm Point';
-    if (lower.includes('moon') || lower.includes('broken')) return 'Broken Moon';
-    if (lower.includes('district')) return 'E-District';
-
-    return trimmed;
-};
-
 export const resolveWorldsEdgeMapImage = (
     matchTimeMs?: number | null,
     seasons?: Season[] | null,
-): string => {
+): string | null => {
     const s30 = seasons?.find((s) => /season\s*30/i.test(s.name ?? ''));
     const cutoff = s30?.startTime != null && s30.startTime > 0
         ? s30.startTime
         : WORLDS_EDGE_S30_START_MS;
     if (matchTimeMs != null && Number.isFinite(matchTimeMs) && matchTimeMs >= cutoff) {
-        return 'worlds_edge_s30.webp';
+        return mapImage('worlds-edge-s30.webp');
     }
-    return 'worlds_edge_s29.webp';
+    return mapImage('worlds-edge-s29.webp');
 };
-
-const isWorldsEdgeMap = (mapName: string): boolean =>
-    normalizeMapDisplayName(mapName) === "World's Edge";
 
 /** Shared performance-stat color tiers: low → normal → high → elite (coral / teal). */
 export const STAT_TIER_COLOR = {
@@ -345,54 +313,30 @@ export const formatRelativeTime = (
     return t(agoKey, { time });
 };
 
-export const getMapConfig = (mapName: string, matchTimeMs?: number | null, seasons?: Season[] | null): MapConfig => {
-    if (!mapName || isBlankOrUnknownMapToken(mapName)) return LOCAL_MAP_DATA["Unknown"];
-    const displayName = normalizeMapDisplayName(mapName);
-    const bg = window.overwolf?.windows?.getMainWindow() as { BG_MAP_DATA?: Record<string, MapConfig> } | undefined;
+export const getMapConfig = (map?: string | null, matchTimeMs?: number | null, seasons?: Season[] | null): MapConfig => {
+    const id = mapId(map);
+    if (!id) return UNKNOWN_MAP_CONFIG;
+    const bg = globalThis.window?.overwolf?.windows?.getMainWindow() as { BG_MAP_DATA?: Record<string, MapConfig> } | undefined;
     const remoteData = bg?.BG_MAP_DATA;
+    const legacyName = mapName(id);
+    const remoteKey = remoteData && ([legacyName, id].find(key => Object.hasOwn(remoteData, key))
+        ?? Object.keys(remoteData).find(key => mapId(key) === id));
+    const config = (remoteKey ? remoteData?.[remoteKey] : undefined)
+        ?? (Object.hasOwn(LOCAL_MAP_DATA, id) ? LOCAL_MAP_DATA[id] : UNKNOWN_MAP_CONFIG);
 
-    const mapSource = (remoteData && (remoteData[displayName] || remoteData[mapName]))
-        ? remoteData
-        : LOCAL_MAP_DATA;
-    let config = mapSource[displayName] || mapSource[mapName] || null;
-
-    if (!config) {
-        const lowerName = displayName.toLowerCase();
-        const foundKey = Object.keys(mapSource).find(key => {
-            const k = key.toLowerCase();
-            if (k.includes(lowerName) || lowerName.includes(k)) return true;
-            if (lowerName.includes('canyon') && k.includes('kings')) return true;
-            if (lowerName.includes('olympus') && k.includes('olympus')) return true;
-            if (lowerName.includes('world') && k.includes('world')) return true;
-            if (lowerName.includes('storm') && k.includes('storm')) return true;
-            if (lowerName.includes('broken') && k.includes('broken')) return true;
-            if (lowerName.includes('district') && k.includes('district')) return true;
-            if (lowerName.includes('desertlands') && k.includes('world')) return true;
-            return false;
-        });
-
-        if (foundKey) {
-            config = mapSource[foundKey];
-        }
-    }
-
-    if (!config) {
-        return mapSource["Unknown"] || LOCAL_MAP_DATA["Unknown"];
-    }
-
-    if (isWorldsEdgeMap(displayName)) {
+    if (config !== UNKNOWN_MAP_CONFIG && id === 'worlds-edge') {
         return {
             ...config,
             img: resolveWorldsEdgeMapImage(matchTimeMs, seasons),
         };
     }
 
-    const img = mapImageFile(config.img);
+    const img = mapImage(config.img);
     return img === config.img ? config : { ...config, img };
 };
 
-export const getCssPos = (x: number, y: number, mapName: string, matchTimeMs?: number | null) => {
-    const config = getMapConfig(mapName, matchTimeMs);
+export const getCssPos = (x: number, y: number, map: string | null, matchTimeMs?: number | null) => {
+    const config = getMapConfig(map, matchTimeMs);
     const scale = config.scale || 30;
     const xOff = config.xOffset || 0;
     const yOff = config.yOffset || 0;
@@ -414,14 +358,8 @@ export const isSamePlayer = (name1?: string | null, name2?: string | null): bool
 export const getTeammateSortKey = (name: string): string =>
     name.replace(/\[.*?\]/g, '').replace(/\s+/g, ' ').trim();
 
-export const normalizeLegendKey = (legend?: string | null): string =>
-    (legend || 'unknown').toLowerCase().trim();
-
 /** Matches with missing/unknown legend are excluded from statistics aggregation. */
-export const isKnownLegend = (legend?: string | null): boolean => {
-    const key = normalizeLegendKey(legend);
-    return key !== '' && key !== 'unknown' && key !== 'none';
-};
+export const isKnownLegend = (legend?: string | null): boolean => legendId(legend) !== null;
 
 /**
  * K/D death denominator for a match.

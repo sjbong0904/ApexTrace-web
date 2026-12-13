@@ -1,6 +1,10 @@
 /** In-session legend/weapon/map picker ids. Cleared when the app window fully closes. */
 
+import { legendId, mapId, weaponId } from './gameIds';
+
 type CatalogKind = 'legend' | 'weapon' | 'map';
+
+const normalizeId = { legend: legendId, weapon: weaponId, map: mapId };
 
 const STORAGE_KEYS: Record<CatalogKind, string> = {
     legend: 'apex_stats_selected_legend',
@@ -17,7 +21,7 @@ const memory: Record<CatalogKind, string | null> = {
 const readSession = (kind: CatalogKind): string | null => {
     try {
         const value = sessionStorage.getItem(STORAGE_KEYS[kind]);
-        return value && value.trim() ? value : null;
+        return normalizeId[kind](value);
     } catch {
         return null;
     }

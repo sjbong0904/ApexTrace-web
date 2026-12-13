@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { formatRelativeTime, formatFullRankName, getPlatformInfo, getRelativeTime, getRankTierColor } from '../utils/helpers';
+import { legendImage } from '../utils/imagePaths';
 import { FaWindows, FaXbox, FaPlaystation, FaGamepad } from 'react-icons/fa';
 import { BsNintendoSwitch } from 'react-icons/bs';
 import type { PlayerCandidate } from '../types';
@@ -61,8 +62,7 @@ const PlayerSelectionModal = <T extends PlayerCandidate>({ candidates, onSelect,
                                 agoKey: 'playerModal.searched',
                                 justNowKey: 'playerModal.searchedJustNow',
                             });
-                        const legendName = user.legend ? user.legend.toLowerCase() : 'unknown';
-                        const portrait = `/images/${legendName}.png`;
+                        const portrait = legendImage(user.legend);
 
                         return (
                             <div
@@ -87,7 +87,7 @@ const PlayerSelectionModal = <T extends PlayerCandidate>({ candidates, onSelect,
                                         src={portrait}
                                         alt={user.name}
                                         style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-                                        onError={(e) => { (e.target as HTMLImageElement).src = '/images/unknown.png'; }}
+                                        onError={(e) => { (e.target as HTMLImageElement).src = legendImage(); }}
                                     />
                                 </div>
 
