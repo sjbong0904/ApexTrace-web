@@ -15,7 +15,9 @@ import { navigateTo, parseRoute, routeToHash } from './routes';
 import { SiteNavEnd, SiteNavMenu } from './SiteNav';
 import './playerShell.css';
 import './matchRow.css';
+import { rangesFor, useRecentMatches, useSeasonMatches } from '../hooks/useSeasonMatches';
 import { CONTENT_MAX_WIDTH, NARROW_LAYOUT_WIDTH } from '../hooks/useWindowAutoResize';
+import { loadMatchDetail } from '../storage/matchStore';
 import { isIncompleteMatchStats } from '../utils/match';
 import type { Match } from '../types';
 import { formatRelativeTime, getRelativeTime } from '../utils/helpers';
@@ -24,14 +26,13 @@ import { legendId, legendName, mapName } from '../utils/gameIds';
 import { getModeColor, getModeDisplayLabel, matchesHistoryTab } from '../utils/matchMode';
 import { resolveCurrentSeasonId } from '../utils/seasons';
 import { useSeasonsWithData } from '../utils/seasonAvailability';
-import { groupSeasons, getSelectionRange, readWholeSeason, storeWholeSeason } from '../utils/seasonGroups';
+import { readWholeSeason, storeWholeSeason } from '../utils/seasonGroups';
 import SeasonPicker from '../components/SeasonPicker';
 import {
-    fetchHistoryByUid,
+    fetchPlayerProfile,
     fetchSeasons,
-    fetchUserStatsByUid,
     searchCandidates,
-    type RemoteUserStats,
+    type PlayerProfile,
     type SearchCandidate,
     type SeasonConfig,
 } from './api';
@@ -53,9 +54,8 @@ const PHONE_DETAIL_HEIGHT = 'min(70dvh, 520px)';
 const noop = () => {};
 
 const FALLBACK_SEASONS: SeasonConfig[] = [
-    { id: 3, name: 'Season 28 : Split 2', startTime: new Date('2026-03-24T18:00:00Z').getTime(), endTime: new Date('2026-08-04T18:00:00Z').getTime() },
-    { id: 2, name: 'Season 28 : Split 1', startTime: new Date('2026-02-10T18:00:00Z').getTime(), endTime: new Date('2026-03-24T18:00:00Z').getTime() },
-    { id: 1, name: 'Season 27 : Split 2', startTime: 0, endTime: new Date('2026-02-10T18:00:00Z').getTime() },
+    { id: 1, name: 'Season 32 : Split 1', startTime: new Date('2027-02-09T18:00:00Z').getTime(), endTime: null },
+    { id: 0, name: 'Season 31 : Split 2', startTime: new Date('2026-12-15T18:00:00Z').getTime(), endTime: new Date('2027-02-09T18:00:00Z').getTime() },
 ];
 
 type WebUser = {
@@ -80,13 +80,15 @@ const emptyUser = (defaultName: string): WebUser => ({
     avatar: null,
 });
 
-const toCandidate = (uid: string, stats: RemoteUserStats | null): SearchCandidate => ({
-    uid,
-    name: stats?.name || uid,
-    rank_name: stats?.rankName || 'Unranked',
-    rank_score: stats?.rankScore || 0,
-    level: stats?.level || 0,
-    legend: stats?.legend ?? null,
+const toWebUser = (candidate: SearchCandidate, profile: PlayerProfile | null): WebUser => ({
+    uid: profile?.uid ?? candidate.uid,
+    name: profile?.name || candidate.name,
+    level: profile?.level ?? candidate.level ?? 0,
+    prestige: profile?.prestige ?? 0,
+    rankName: profile?.rankName || candidate.rankName || 'Unranked',
+    rankScore: profile?.rankScore ?? candidate.rankScore ?? 0,
+    legend: profile?.legend === undefined ? legendId(candidate.legend) : profile.legend,
+    avatar: profile?.avatar,
 });
 
 const ProfileLoadingOverlay = ({ label }: { label: string }) => (
@@ -117,7 +119,11 @@ export default function SimpleWebApp() {
 
     const [seasons, setSeasons] = useState<SeasonConfig[]>(FALLBACK_SEASONS);
     const [user, setUser] = useState<WebUser>(() => emptyUser('Player'));
-    const [history, setHistory] = useState<Match[]>([]);
+    const [seasonIds, setSeasonIds] = useState<ReadonlySet<number> | null>(null);
+    /** Downloaded details of the viewed player's opened matches, by match id. */
+    const [openedDetails, setOpenedDetails] = useState<ReadonlyMap<string, Match>>(new Map());
+    const [hasSeasons, setHasSeasons] = useState(false);
+    const [refreshToken, setRefreshToken] = useState(0);
     const [selectedSeasonId, setSelectedSeasonId] = useState<number>(
         () => resolveCurrentSeasonId(FALLBACK_SEASONS) ?? FALLBACK_SEASONS[0].id,
     );
@@ -128,6 +134,7 @@ export default function SimpleWebApp() {
     const [activeTab, setActiveTab] = useState('BR');
     const [currentPage, setCurrentPage] = useState(1);
     const [expandedMatchIds, setExpandedMatchIds] = useState<string[]>([]);
+    const [loadingDetailMatchId, setLoadingDetailMatchId] = useState<string | null>(null);
     const [isSearching, setIsSearching] = useState(false);
     const [isProfileLoading, setIsProfileLoading] = useState(false);
     const [statusMessage, setStatusMessage] = useState('');
@@ -143,10 +150,8 @@ export default function SimpleWebApp() {
     const isPhoneLayout = windowWidth <= PHONE_LAYOUT_MAX_WIDTH;
     const showSideAds = windowWidth >= WEB_ADS_MIN_VIEWPORT;
 
-    const seasonGroups = useMemo(() => groupSeasons(seasons), [seasons]);
-
     /** Dropdown seasons: only those where the viewed player has stored matches (+ the current season). */
-    const pickerSeasons = useSeasonsWithData(user.uid, seasons);
+    const pickerSeasons = useSeasonsWithData(seasonIds, seasons);
     useEffect(() => {
         if (pickerSeasons.some((s) => s.id === selectedSeasonId)) return;
         const next = resolveCurrentSeasonId(pickerSeasons);
@@ -161,17 +166,56 @@ export default function SimpleWebApp() {
 
     useEffect(() => {
         void (async () => {
-            const seasonList = await fetchSeasons();
-            if (!seasonList.length) return;
-            setSeasons(seasonList);
-            const currentId = resolveCurrentSeasonId(seasonList);
-            if (currentId != null) setSelectedSeasonId(currentId);
+            try {
+                const seasonList = await fetchSeasons();
+                if (!seasonList.length) return;
+                setSeasons(seasonList);
+                const currentId = resolveCurrentSeasonId(seasonList);
+                if (currentId != null) setSelectedSeasonId(currentId);
+            } catch (error) {
+                console.warn('Using built-in seasons', error);
+            } finally {
+                setHasSeasons(true);
+            }
         })();
     }, []);
+
+    // Wait for the season list: the built-in one can ask for a wrong range.
+    const matchRanges = useMemo(
+        () => (hasSeasons ? rangesFor(seasons, selectedSeasonId, wholeSeason) : []),
+        [hasSeasons, seasons, selectedSeasonId, wholeSeason],
+    );
+    const { matches: seasonMatches, isLoading: isMatchListLoading } = useSeasonMatches(user.uid, matchRanges, refreshToken);
+    const recentMatches = useRecentMatches(user.uid, seasonMatches);
 
     useEffect(() => {
         setUser((prev) => (prev.uid ? prev : emptyUser(t('search.defaultName'))));
     }, [t]);
+
+    const showProfile = (candidate: SearchCandidate, profile: PlayerProfile | null) => {
+        const next = toWebUser(candidate, profile);
+        setUser(next);
+        setSeasonIds(profile ? new Set(profile.seasonIds) : null);
+        setRecentSearches(pushRecentSearch('web', {
+            uid: next.uid ?? candidate.uid,
+            name: next.name,
+            rankName: next.rankName,
+            rankScore: next.rankScore,
+            level: next.level,
+            prestige: next.prestige,
+            legend: next.legend ?? '',
+        }));
+    };
+
+    /** The server answered with its stored copy; replace it once the ALS lookup is done. */
+    const refreshProfile = async (candidate: SearchCandidate, uid: string) => {
+        try {
+            const profile = await fetchPlayerProfile(uid, false);
+            if (profile && loadedUidRef.current === uid) showProfile(candidate, profile);
+        } catch (error) {
+            console.warn('Profile refresh failed, keeping the stored copy', error);
+        }
+    };
 
     const loadPlayer = async (candidate: SearchCandidate, updateHash = true, tab: 'DASHBOARD' | 'STATISTICS' = 'DASHBOARD') => {
         setIsProfileLoading(true);
@@ -180,37 +224,17 @@ export default function SimpleWebApp() {
         setCurrentPage(1);
         setMainTab(tab);
         try {
-            const [stats, playerHistory] = await Promise.all([
-                fetchUserStatsByUid(candidate.uid),
-                fetchHistoryByUid(candidate.uid),
-            ]);
-
-            const legend = stats?.legend === undefined ? legendId(candidate.legend) : stats.legend;
-            setUser({
-                uid: candidate.uid,
-                name: stats?.name || candidate.name,
-                level: stats?.level ?? candidate.level ?? 0,
-                prestige: stats?.prestige ?? 0,
-                rankName: stats?.rankName || candidate.rank_name || 'Unranked',
-                rankScore: stats?.rankScore ?? candidate.rank_score ?? 0,
-                legend,
-                avatar: stats?.avatar,
-            });
-            setHistory(playerHistory);
-            loadedUidRef.current = candidate.uid;
+            const profile = await fetchPlayerProfile(candidate.uid, true);
+            const uid = profile?.uid ?? candidate.uid;
+            if (loadedUidRef.current !== uid) setOpenedDetails(new Map());
+            loadedUidRef.current = uid;
+            showProfile(candidate, profile);
             setCandidates([]);
-            setRecentSearches(pushRecentSearch('web', {
-                uid: candidate.uid,
-                name: stats?.name || candidate.name,
-                rankName: stats?.rankName || candidate.rank_name || 'Unranked',
-                rankScore: stats?.rankScore ?? candidate.rank_score ?? 0,
-                level: stats?.level ?? candidate.level ?? 0,
-                prestige: stats?.prestige ?? 0,
-                legend: legend ?? '',
-            }));
-            if (updateHash) {
-                navigateTo({ view: tab === 'STATISTICS' ? 'statistics' : 'history', uid: candidate.uid }, 'push');
+            // A linked platform id in the URL is replaced by the main uid it resolved to.
+            if (updateHash || uid !== candidate.uid) {
+                navigateTo({ view: tab === 'STATISTICS' ? 'statistics' : 'history', uid }, updateHash ? 'push' : 'replace');
             }
+            if (profile?.isPending) void refreshProfile(candidate, uid);
         } catch {
             setStatusMessage(t('search.failedLoad', { defaultValue: 'Failed to load player data.' }));
         } finally {
@@ -250,7 +274,8 @@ export default function SimpleWebApp() {
 
     const resetHomeState = () => {
         setUser(emptyUser(t('search.defaultName')));
-        setHistory([]);
+        setSeasonIds(null);
+        setOpenedDetails(new Map());
         setCandidates([]);
         setStatusMessage('');
         setExpandedMatchIds([]);
@@ -283,8 +308,7 @@ export default function SimpleWebApp() {
             }
             setIsSearching(true);
             try {
-                // loadPlayer fetches stats and history in parallel and prefers the fetched stats.
-                await loadPlayer(toCandidate(route.uid, null), false, tab);
+                await loadPlayer({ uid: route.uid, name: route.uid }, false, tab);
             } catch {
                 setStatusMessage(t('search.failedLoad', { defaultValue: 'Failed to load player from URL.' }));
             } finally {
@@ -308,21 +332,10 @@ export default function SimpleWebApp() {
         // eslint-disable-next-line react-hooks/exhaustive-deps -- hash bootstrap once; loadPlayer is stable enough for web
     }, []);
 
-    const filteredHistory = useMemo(() => {
-        return history.filter((match) => {
-            if (!matchesHistoryTab(match.mode, activeTab as 'BR' | 'RANKED' | 'TRIO' | 'DUO')) {
-                return false;
-            }
-
-            const matchTime = match.startTime || match.endTime || 0;
-            const range = getSelectionRange(seasons, seasonGroups, selectedSeasonId, wholeSeason);
-            if (!range) return true;
-
-            const isAfterStart = matchTime >= (range.startTime ?? 0);
-            const isBeforeEnd = range.endTime != null ? matchTime < range.endTime : true;
-            return isAfterStart && isBeforeEnd;
-        });
-    }, [history, activeTab, selectedSeasonId, wholeSeason, seasons, seasonGroups]);
+    const filteredHistory = useMemo(
+        () => seasonMatches.filter((match) => matchesHistoryTab(match.mode, activeTab as 'BR' | 'RANKED' | 'TRIO' | 'DUO')),
+        [seasonMatches, activeTab],
+    );
 
     const totalPages = Math.max(1, Math.ceil(filteredHistory.length / MATCHES_PER_PAGE));
     const effectiveCurrentPage = Math.min(currentPage, totalPages);
@@ -340,10 +353,27 @@ export default function SimpleWebApp() {
         setExpandedMatchIds([]);
     }, [activeTab, selectedSeasonId, wholeSeason, user.uid]);
 
-    const handleMatchToggle = (matchId: string) => {
-        setExpandedMatchIds((prev) =>
-            prev.includes(matchId) ? prev.filter((id) => id !== matchId) : [...prev, matchId],
-        );
+    const handleMatchToggle = async (matchId: string) => {
+        if (expandedMatchIds.includes(matchId)) {
+            setExpandedMatchIds((prev) => prev.filter((id) => id !== matchId));
+            return;
+        }
+        const uid = user.uid;
+        if (uid && !openedDetails.has(matchId)) {
+            setLoadingDetailMatchId(matchId);
+            try {
+                const detail = await loadMatchDetail(uid, matchId);
+                if (loadedUidRef.current !== uid) return;
+                if (detail) setOpenedDetails((prev) => new Map(prev).set(matchId, detail));
+            } catch (error) {
+                // The summary still opens; closing and opening it again retries.
+                console.warn('Match detail failed', error);
+                if (loadedUidRef.current !== uid) return;
+            } finally {
+                setLoadingDetailMatchId((current) => (current === matchId ? null : current));
+            }
+        }
+        setExpandedMatchIds((prev) => (prev.includes(matchId) ? prev : [...prev, matchId]));
     };
 
     const collapseAll = () => setExpandedMatchIds([]);
@@ -353,8 +383,8 @@ export default function SimpleWebApp() {
         void loadPlayer({
             uid: selected.uid,
             name: selected.name || selected.uid,
-            rank_name: 'Unranked',
-            rank_score: 0,
+            rankName: 'Unranked',
+            rankScore: 0,
             level: 0,
             legend: null,
         });
@@ -375,16 +405,18 @@ export default function SimpleWebApp() {
 
     const handleManualRefresh = async () => {
         if (!user.uid || isProfileLoading) return;
+        setRefreshToken((token) => token + 1);
         await loadPlayer({
             uid: user.uid,
             name: user.name,
-            rank_name: user.rankName,
-            rank_score: user.rankScore,
+            rankName: user.rankName,
+            rankScore: user.rankScore,
             level: user.level,
             legend: user.legend,
         }, false, mainTab === 'STATISTICS' ? 'STATISTICS' : 'DASHBOARD');
     };
 
+    const isContentLoading = isProfileLoading || isMatchListLoading;
     const showHome = !user.uid && !isProfileLoading && mainTab === 'DASHBOARD' && parseRoute(window.location.hash).view === 'home';
 
     const candidateModal = candidates.length > 0 && (
@@ -412,8 +444,8 @@ export default function SimpleWebApp() {
                         void loadPlayer({
                             uid: profile.uid,
                             name: profile.name,
-                            rank_name: profile.rankName,
-                            rank_score: profile.rankScore,
+                            rankName: profile.rankName,
+                            rankScore: profile.rankScore,
                             level: profile.level,
                             legend: profile.legend,
                         });
@@ -470,8 +502,8 @@ export default function SimpleWebApp() {
                                 void loadPlayer({
                                     uid: profile.uid,
                                     name: profile.name,
-                                    rank_name: profile.rankName,
-                                    rank_score: profile.rankScore,
+                                    rankName: profile.rankName,
+                                    rankScore: profile.rankScore,
                                     level: profile.level,
                                     legend: profile.legend,
                                 });
@@ -553,7 +585,7 @@ export default function SimpleWebApp() {
                             flexDirection: 'column',
                         }}
                     >
-                        {isProfileLoading && (mainTab === 'DASHBOARD' || mainTab === 'STATISTICS') && (
+                        {isContentLoading && (mainTab === 'DASHBOARD' || mainTab === 'STATISTICS') && (
                             <ProfileLoadingOverlay label={t('search.loadingProfile')} />
                         )}
 
@@ -563,7 +595,7 @@ export default function SimpleWebApp() {
                                 padding: isNarrowLayout ? '16px' : '30px',
                                 overflowY: (
                                     mainTab === 'TIER_TABLE'
-                                    || (isProfileLoading && (mainTab === 'DASHBOARD' || mainTab === 'STATISTICS'))
+                                    || (isContentLoading && (mainTab === 'DASHBOARD' || mainTab === 'STATISTICS'))
                                 ) ? 'hidden' : 'auto',
                                 overflowX: 'hidden',
                                 flex: 1,
@@ -635,7 +667,7 @@ export default function SimpleWebApp() {
                                     )}
                                     statusMessage={statusMessage}
                                     user={user}
-                                    history={history}
+                                    history={recentMatches}
                                     trendHistory={filteredHistory}
                                     isFavorite={false}
                                     isPinned={false}
@@ -656,6 +688,8 @@ export default function SimpleWebApp() {
                                     selectedSeasonId={selectedSeasonId}
                                     wholeSeason={wholeSeason}
                                     seasons={seasons}
+                                    matches={seasonMatches}
+                                    isLoading={isMatchListLoading}
                                     profileUid={user.uid}
                                     profileName={user.name}
                                 />
@@ -718,11 +752,9 @@ export default function SimpleWebApp() {
                                         </div>
                                     ) : (
                                         <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', paddingTop: '8px' }}>
-                                            {currentMatches.map((match) => {
-                                                const matchId = String(
-                                                    match.matchId
-                                                    || `${match.startTime || match.endTime || 0}-${match.mode || 'mode'}-${match.map || 'map'}`,
-                                                );
+                                            {currentMatches.map((summary) => {
+                                                const { matchId } = summary;
+                                                const match = openedDetails.get(matchId) ?? summary;
                                                 const isIncomplete = isIncompleteMatchStats(match);
                                                 const displayRank = (match.placement === 1 || match.placement === '1') ? 1 : match.placement;
                                                 const isExpanded = expandedMatchIds.includes(matchId);
@@ -778,11 +810,12 @@ export default function SimpleWebApp() {
                                                                 role="button"
                                                                 tabIndex={0}
                                                                 aria-expanded={isExpanded}
-                                                                onClick={() => handleMatchToggle(matchId)}
+                                                                aria-busy={loadingDetailMatchId === matchId}
+                                                                onClick={() => void handleMatchToggle(matchId)}
                                                                 onKeyDown={(event) => {
                                                                     if (event.key === 'Enter' || event.key === ' ') {
                                                                         event.preventDefault();
-                                                                        handleMatchToggle(matchId);
+                                                                        void handleMatchToggle(matchId);
                                                                     }
                                                                 }}
                                                                 style={isNarrowLayout ? { padding: '12px', gap: '12px' } : undefined}

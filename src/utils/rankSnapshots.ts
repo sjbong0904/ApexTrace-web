@@ -1,5 +1,7 @@
-import { supabase } from '../lib/supabase';
+import { apiGet } from '../api/client';
+import type { PlayerResponse } from '../api/types';
 import type { Season } from './match';
+import { formatFullRankName } from './helpers';
 import { resolveSeasonEndMs } from './seasons';
 
 export interface DailyRankSnapshot {
@@ -20,7 +22,7 @@ function previousUtcDateString(dateStr: string): string {
 }
 
 /**
- * Inclusive UTC date range for daily_rank_snapshots belonging to a season.
+ * Inclusive UTC date range for rank_snapshots belonging to a season.
  *
  * Season boundaries are mid-day UTC (typically 18:00). The calendar date of the
  * exclusive end is the next season's start day; after reset, ALS overwrites that
@@ -57,22 +59,13 @@ export async function fetchDailyRankSnapshots(
 ): Promise<DailyRankSnapshot[]> {
     if (!uid) return [];
 
-    const { data, error } = await supabase
-        .from('daily_rank_snapshots')
-        .select('snapshot_date, rank_score, rank_name')
-        .eq('uid', uid)
-        .gte('snapshot_date', startDate)
-        .lte('snapshot_date', endDate)
-        .order('snapshot_date', { ascending: true });
-
-    if (error || !data) {
-        return [];
-    }
-
-    return data.map(row => ({
-        snapshot_date: String(row.snapshot_date),
-        rank_score: Number(row.rank_score) || 0,
-        rank_name: row.rank_name != null ? String(row.rank_name) : null,
+    const { snapshots } = await apiGet<{ snapshots: PlayerResponse['rankSnapshots'] }>(
+        `/players/${encodeURIComponent(uid)}/rank-snapshots?from=${startDate}&to=${endDate}`,
+    );
+    return snapshots.map(({ day, rankScore, rankName, rankDiv }) => ({
+        snapshot_date: day,
+        rank_score: rankScore ?? 0,
+        rank_name: rankName && formatFullRankName(rankName, rankDiv),
     }));
 }
 

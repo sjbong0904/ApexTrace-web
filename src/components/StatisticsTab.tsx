@@ -14,9 +14,7 @@ import { useLocalImage } from '../utils/imageSource';
 import { useTranslation } from 'react-i18next';
 import { hasUsableMatchStats, type MatchHistory, type Season } from '../utils/match';
 import { useAccountStats, parseSeasonNumber } from '../hooks/useAccountStats';
-import { normalizeHistoryForFrontend } from '../utils/matchNormalizer';
-import { fetchPlayerStats, type StatisticsMode } from '../utils/playerStatsApi';
-import { filterDemoMatchesByMode } from '../utils/demoMode';
+import { matchesStatisticsMode } from '../utils/matchMode';
 import { getSelectableSeasons, resolveSeasonEndMs } from '../utils/seasons';
 import type { Match } from '../types';
 import { isSamePlayer, isKnownLegend, getTeammateSortKey, getAvgPlacementColor, getWinRateColor, getKdColor, getKadColor, getAvgDamageColor, getAvgKnocksColor, getWinRateChipStyle, getMatchDeaths } from '../utils/helpers';
@@ -3905,26 +3903,7 @@ const TeammatesView = ({ data, profileUid, profileName }: { data: MatchHistory[]
     );
 };
 
-/**
- * Whole-season view: player_season_stats stays one row per split, so the client fetches
- * every started split of the selected season and merges the match lists (no DB change).
- */
-const mergeSplitMatches = (lists: MatchHistory[][]): MatchHistory[] => {
-    const seen = new Set<string>();
-    const out: MatchHistory[] = [];
-    for (const list of lists) {
-        for (const m of list) {
-            const id = (m as { matchId?: string }).matchId;
-            if (id) {
-                if (seen.has(String(id))) continue;
-                seen.add(String(id));
-            }
-            out.push(m);
-        }
-    }
-    const time = (m: MatchHistory) => m.startTime || m.endTime || 0;
-    return out.sort((a, b) => time(b) - time(a));
-};
+type StatisticsMode = 'ALL' | 'RANKED' | 'TRIO' | 'DUO';
 
 interface StatisticsTabProps {
     isPremium: boolean;
@@ -3932,11 +3911,11 @@ interface StatisticsTabProps {
     seasons: Season[];
     profileUid?: string | null;
     profileName?: string | null;
-    statsRefreshToken?: number;
+    /** Matches of the selected split, or of the whole season. */
+    matches: Match[];
+    isLoading: boolean;
     /** Web: Overview content only — no MAPS/LEGENDS/… tabs or premium locks. */
     overviewOnly?: boolean;
-    /** First-run sample profile: use these instead of the server season stats. */
-    demoMatches?: Match[] | null;
     /** Controlled BR mode (desktop shares it with Match History); hides the in-tab mode filter. */
     mode?: StatisticsMode;
     /** Season picker "Whole season": merge every started split of the selected season. */
@@ -3949,9 +3928,9 @@ const StatisticsTab: React.FC<StatisticsTabProps> = ({
     seasons,
     profileUid,
     profileName,
-    statsRefreshToken = 0,
+    matches,
+    isLoading,
     overviewOnly = false,
-    demoMatches = null,
     mode,
     wholeSeason = false,
 }) => {
@@ -3960,9 +3939,6 @@ const StatisticsTab: React.FC<StatisticsTabProps> = ({
     const [internalMode, setSelectedMode] = useState<StatisticsMode>('ALL');
     const isModeControlled = mode !== undefined;
     const selectedMode = mode ?? internalMode;
-    const [serverMatches, setServerMatches] = useState<MatchHistory[]>([]);
-    const [serverMatchCount, setServerMatchCount] = useState(0);
-    const [serverStatsLoading, setServerStatsLoading] = useState(false);
     const statsRootRef = useRef<HTMLDivElement>(null);
     const [compactStats, setCompactStats] = useState(false);
 
@@ -4021,9 +3997,8 @@ const StatisticsTab: React.FC<StatisticsTabProps> = ({
                 .filter((s) => parseSeasonNumber(s.name) === seasonNumber)
                 .reverse()
     ), [seasons, seasonNumber]);
-    const canMergeSeason = seasonSplits.length > 1 && !demoMatches;
+    const canMergeSeason = seasonSplits.length > 1;
     const mergeActive = wholeSeason && canMergeSeason;
-    const fetchSeasonKey = (mergeActive ? seasonSplits.map((s) => s.id) : [selectedSeasonId]).join(',');
     const wholeSeasonName = t('statistics.wholeSeasonName', { season: seasonNumber ?? '', defaultValue: 'Season {{season}} · All splits' });
 
     /** Seasons as the Overview sees them: in whole-season mode the splits collapse into one entry. */
@@ -4042,69 +4017,16 @@ const StatisticsTab: React.FC<StatisticsTabProps> = ({
             .map((s) => (s.id === selectedSeasonId ? merged : s));
     }, [mergeActive, selectedSeason, seasons, seasonSplits, selectedSeasonId, wholeSeasonName]);
 
-    // Request inputs changed: reset / start the spinner during render; the effect below only fetches.
-    // `undefined` first so the initial render applies it too (as the effect used to on mount).
-    const statsRequestKey = demoMatches
-        ? 'demo'
-        : profileUid ? `${profileUid}|${fetchSeasonKey}|${selectedMode}|${statsRefreshToken}` : null;
-    const [shownStatsKey, setShownStatsKey] = useState<string | null | undefined>(undefined);
-    if (shownStatsKey !== statsRequestKey) {
-        setShownStatsKey(statsRequestKey);
-        if (statsRequestKey === null) {
-            setServerMatches([]);
-            setServerMatchCount(0);
-        } else if (statsRequestKey !== 'demo') {
-            setServerStatsLoading(true);
-        }
-    }
-
-    useEffect(() => {
-        if (demoMatches || !profileUid) return;
-
-        let cancelled = false;
-        const ids = fetchSeasonKey.split(',').map(Number);
-        Promise.all(ids.map((id) => fetchPlayerStats(profileUid, id, selectedMode)))
-            .then((responses) => {
-                if (cancelled) return;
-                const ok = responses.filter((r): r is NonNullable<typeof r> => Boolean(r));
-                if (ok.length === 0) {
-                    setServerMatchCount(0);
-                    setServerMatches([]);
-                    return;
-                }
-                setServerMatchCount(ok.reduce((sum, r) => sum + (r.match_count ?? 0), 0));
-                setServerMatches(mergeSplitMatches(
-                    ok.map((r) => normalizeHistoryForFrontend(r.payload?.matches ?? []) as MatchHistory[]),
-                ));
-            })
-            .catch(() => {
-                if (cancelled) return;
-                setServerMatchCount(0);
-                setServerMatches([]);
-            })
-            .finally(() => {
-                if (!cancelled) setServerStatsLoading(false);
-            });
-
-        return () => {
-            cancelled = true;
-        };
-    }, [profileUid, fetchSeasonKey, selectedMode, statsRefreshToken, demoMatches]);
-
-    const demoPicked = useMemo(
-        () => (demoMatches ? filterDemoMatchesByMode(demoMatches, selectedMode) as unknown as MatchHistory[] : null),
-        [demoMatches, selectedMode],
+    const modeMatches = useMemo(
+        () => matches.filter((m) => matchesStatisticsMode(m.mode, selectedMode)) as unknown as MatchHistory[],
+        [matches, selectedMode],
     );
-    const matchCount = demoPicked ? demoPicked.length : serverMatchCount;
-    const statsLoading = !demoPicked && serverStatsLoading;
+    const matchCount = modeMatches.length;
 
-    const statsHistory = useMemo(
-        () => (demoPicked ?? serverMatches).filter(m => isKnownLegend(m.legend)),
-        [demoPicked, serverMatches],
-    );
+    const statsHistory = useMemo(() => modeMatches.filter(m => isKnownLegend(m.legend)), [modeMatches]);
 
     const renderContent = () => {
-        if (statsLoading) {
+        if (isLoading) {
             return (
                 <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '60px 20px', color: 'var(--color-text-muted)', gap: '12px' }}>
                     <FaSync className="spin-animation" size={22} />
@@ -4341,8 +4263,8 @@ const StatisticsTab: React.FC<StatisticsTabProps> = ({
 
             <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: '15px', color: 'var(--color-text-faint)', fontSize: '11px', fontStyle: 'italic', gap: '5px', alignItems: 'center' }}>
                 <FaHistory /> {t('statistics.showingStatsFor')} <span style={{ color: COLORS.NEON_ORANGE, fontWeight: 'bold' }}>{wholeSeason ? wholeSeasonName : selectedSeason?.name}</span> ({selectedMode === 'ALL' ? t('statistics.allBrModes') : MODE_LABELS[selectedMode]})
-                {statsLoading && <FaSync className="spin-animation" size={10} />}
-                {!statsLoading && matchCount > 0 && (
+                {isLoading && <FaSync className="spin-animation" size={10} />}
+                {!isLoading && matchCount > 0 && (
                     <span style={{ color: 'var(--color-text-muted)', fontStyle: 'normal' }}>
                         · {matchCount.toLocaleString()} {t('statistics.serverMatchCount', { defaultValue: 'matches' })}
                     </span>

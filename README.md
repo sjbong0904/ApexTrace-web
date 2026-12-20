@@ -10,7 +10,7 @@ UI 코드는 ApexTrace 앱의 웹 뷰(`src/web`)를 복사해서 시작했고, �
 
 ```
 npm install
-npm run dev        # Vite 개발 서버 (API 호출은 `npm run preview`나 실행 중인 API가 필요함)
+npm run dev        # Vite 개발 서버 (/api는 운영 사이트로 전달, 환경 변수 API_TARGET으로 변경)
 npm run preview    # 빌드한 뒤 wrangler로 Worker를 로컬에서 실행
 npm run lint
 npm run build
@@ -27,7 +27,7 @@ npm run build
 | `CLOUDFLARE_API_TOKEN` | 계정의 Workers Scripts 편집 권한이 있는 API 토큰 |
 | `CLOUDFLARE_ACCOUNT_ID` | Cloudflare 계정 ID |
 
-`src/lib/supabase.ts`에는 Supabase anon 키가 들어 있습니다. 이 키는 브라우저 번들에 포함되는 공개 클라이언트 키이며, 읽을 수 있는 범위는 RLS(행 수준 보안)가 결정합니다.
+데이터는 모두 같은 출처의 `/api/v2`로 받습니다. 저장소와 브라우저 번들에 키가 없습니다.
 
 ## 기획과 릴리스
 
@@ -39,6 +39,7 @@ npm run build
 |---|---|
 | `index.html` | 페이지 뼈대, SEO 태그 |
 | `src/web/main.web.tsx` | 진입점, `SimpleWebApp`을 렌더링 |
+| `src/api/`, `src/storage/` | API v2 클라이언트와 IndexedDB 저장소 ([결정 0006](docs/decisions/0006-api-v2-and-local-store.md)) |
 | `src/` | 앱에서 분리할 당시 함께 쓰던 컴포넌트, 테마, 유틸리티 |
 | `public/` | robots.txt, sitemap.xml, 파비콘, 브랜드 마크 |
 | `worker/index.js` | Worker: 정적 자산 서빙과 `/api/*` 전달 |

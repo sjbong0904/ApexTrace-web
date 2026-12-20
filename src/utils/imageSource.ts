@@ -214,7 +214,7 @@ function remember(remoteUrl: string, blob: Blob): string {
     return blobUrl;
 }
 
-/** Disk (Overwolf app data) or IndexedDB hit → blob URL. Miss → one Supabase download, then saved. */
+/** Disk (Overwolf app data) or IndexedDB hit → blob URL. Miss → one download, then saved. */
 export function cachedObjectUrl(remoteUrl: string): Promise<string> {
     if (!remoteUrl) return Promise.resolve('');
     const remembered = memory.get(remoteUrl);

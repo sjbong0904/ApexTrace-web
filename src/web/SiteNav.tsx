@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next';
 import { LuDownload, LuSearch, LuTable } from 'react-icons/lu';
 import AppSelect from '../components/AppSelect';
 import { APP_LANGUAGES } from '../constants/languages';
+import { changeAppLanguage } from '../lib/loadLanguages';
 import './siteNav.css';
 
 export const OVERWOLF_STORE_URL = '';
@@ -73,9 +74,8 @@ export function SiteNavEnd() {
                 sizeVariant="sm"
                 value={i18n.language}
                 onChange={(e) => {
-                    const newLang = e.target.value;
-                    void i18n.changeLanguage(newLang);
-                    localStorage.setItem('app_language', newLang);
+                    changeAppLanguage(e.target.value)
+                        .catch((error: unknown) => console.error('Language change failed', error));
                 }}
                 title="Select Language"
             >

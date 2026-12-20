@@ -1,97 +1,58 @@
 import i18n from 'i18next';
-import { supabase } from './supabase';
+import { getLanguage } from '../storage/metaStore';
 
-/** Bump when locale shape/keys change so stale Overwolf localStorage packs refresh. */
-const CACHE_KEY = 'languages_cache_v5';
+const CACHE_KEY = 'languages_cache_v6';
+type Bundles = Record<string, Record<string, unknown>>;
 
-type LanguageRow = { lang: string; strings: Record<string, unknown>; version?: number };
-type LanguageVersionRow = { lang: string; version: number | null };
+/** Strings only the website shows; the shared packs do not carry them. English is the code's defaultValue. */
+const WEB_ONLY_STRINGS: Bundles = {
+    ko: { map: { replayFreeUsed: '오늘 무료 리플레이를 사용했어요 · 내일 다시 채워져요' } },
+};
 
-function applyBundles(rows: LanguageRow[]) {
-    for (const row of rows) {
-        if (!row.strings || typeof row.strings !== 'object') continue;
-        i18n.addResourceBundle(row.lang, 'translation', row.strings, true, true);
-        if (row.version != null) {
-            localStorage.setItem(`languages_version_${row.lang}`, String(row.version));
-        }
-    }
-}
-
-function readCache(): LanguageRow[] | null {
+function readCache(): Bundles {
     try {
-        const raw = localStorage.getItem(CACHE_KEY);
-        if (!raw) return null;
-        const parsed = JSON.parse(raw) as LanguageRow[];
-        return Array.isArray(parsed) && parsed.length > 0 ? parsed : null;
-    } catch {
-        return null;
+        return JSON.parse(localStorage.getItem(CACHE_KEY) ?? '{}') ?? {};
+    } catch (error) {
+        console.warn('Invalid language cache', error);
+        return {};
     }
 }
 
-async function fetchRemoteVersions(): Promise<LanguageVersionRow[] | null> {
-    try {
-        const { data, error } = await supabase
-            .from('languages')
-            .select('lang, version')
-            .eq('is_active', true);
-
-        if (error || !data?.length) return null;
-        return data as LanguageVersionRow[];
-    } catch {
-        return null;
+function applyBundles(bundles: Bundles) {
+    for (const [lang, strings] of Object.entries(bundles)) {
+        i18n.addResourceBundle(lang, 'translation', strings, true, true);
+        if (WEB_ONLY_STRINGS[lang]) i18n.addResourceBundle(lang, 'translation', WEB_ONLY_STRINGS[lang], true, false);
     }
 }
 
-function isCacheFresh(cached: LanguageRow[], versions: LanguageVersionRow[]): boolean {
-    if (cached.length !== versions.length) return false;
-
-    return versions.every((remote) => {
-        const cachedRow = cached.find((row) => row.lang === remote.lang);
-        if (!cachedRow?.strings) return false;
-        const cachedVersion = cachedRow.version ?? null;
-        if (cachedVersion == null || remote.version == null) return false;
-        return cachedVersion === remote.version;
-    });
+async function download(languages: string[]) {
+    const bundles = readCache();
+    await Promise.all(languages.map(async (lang) => {
+        const strings = await getLanguage(lang);
+        if (strings) bundles[lang] = strings;
+    }));
+    if (!languages.some(lang => bundles[lang])) throw new Error('[i18n] No translations available');
+    applyBundles(bundles);
+    localStorage.setItem(CACHE_KEY, JSON.stringify(bundles));
 }
 
-async function fetchFullLanguageRows(): Promise<LanguageRow[] | null> {
-    try {
-        const { data, error } = await supabase
-            .from('languages')
-            .select('lang, strings, version')
-            .eq('is_active', true);
-
-        if (error || !data?.length) return null;
-        return data as LanguageRow[];
-    } catch {
-        return null;
-    }
-}
-
-/** Supabase languages 테이블에서 번역 로드 (버전 동일 시 캐시만 사용) */
 export async function loadRemoteLanguages(): Promise<void> {
+    localStorage.removeItem('languages_cache_v5');
     const cached = readCache();
-    const remoteVersions = await fetchRemoteVersions();
-
-    if (cached && remoteVersions && isCacheFresh(cached, remoteVersions)) {
+    const languages = [...new Set([i18n.language, 'en'])];
+    if (languages.some(lang => cached[lang])) {
         applyBundles(cached);
-        await i18n.changeLanguage(i18n.language);
+        void download(languages)
+            .then(() => i18n.changeLanguage(i18n.language))
+            .catch(error => console.warn('Language refresh failed', error));
         return;
     }
-
-    let rows: LanguageRow[] | null = await fetchFullLanguageRows();
-    if (rows?.length) {
-        localStorage.setItem(CACHE_KEY, JSON.stringify(rows));
-    }
-
-    if (!rows?.length) {
-        rows = cached;
-    }
-
-    if (!rows?.length) {
-        throw new Error('[i18n] No translations available. Check Supabase languages table or network.');
-    }
-
-    applyBundles(rows);
+    await download(languages);
     await i18n.changeLanguage(i18n.language);
+}
+
+export async function changeAppLanguage(lang: string): Promise<void> {
+    await download([lang]);
+    await i18n.changeLanguage(lang);
+    localStorage.setItem('app_language', lang);
 }

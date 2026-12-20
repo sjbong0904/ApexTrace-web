@@ -89,6 +89,7 @@ export const normalizeMatchForFrontend = (input: unknown): Match | null => {
         weaponThreats: normalizeWeaponThreats(source.weaponThreats),
         path: toArray(source.path),
         ringRounds: toArray(source.ringRounds),
+        itemUses: Array.isArray(source.itemUses) ? source.itemUses : undefined,
         weaponTimeline: toArray<WeaponTimelineEntry>(source.weaponTimeline).map(entry => {
             const normalizedEntry = { ...entry };
             for (const key of TIMELINE_WEAPON_KEYS) {

@@ -1,5 +1,5 @@
 import i18n from '../i18n';
-import { supabase } from '../lib/supabase';
+import { getMeta } from '../storage/metaStore';
 import { SHORT_WEAPON_NAMES } from './gameData';
 import { weaponId } from './gameIds';
 import { weaponImage } from './imagePaths';
@@ -85,19 +85,13 @@ export const WEAPONS_DB: WeaponInfo[] = WEAPON_FALLBACK_ROWS.map(rowToWeaponInfo
 
 export async function loadWeaponsFromRemote(): Promise<boolean> {
     try {
-        const { data, error } = await supabase
-            .from('weapons')
-            .select('*')
-            .eq('is_active', true)
-            .order('sort_order', { ascending: true })
-            .order('id', { ascending: true });
-
-        if (!error && data && data.length > 0) {
-            replaceWeaponsDb(data.map((row) => dbRowToWeaponInfo(row as WeaponDbRow)));
+        const data = await getMeta<WeaponDbRow[]>('weapons');
+        if (data?.length) {
+            replaceWeaponsDb(data.map(dbRowToWeaponInfo));
             return true;
         }
-    } catch {
-        /* local fallback weapons */
+    } catch (error) {
+        console.warn('Using built-in weapon data', error);
     }
     return false;
 }
