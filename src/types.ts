@@ -46,6 +46,9 @@ export interface WeaponTimelineEntry {
     action?: 'pickup' | 'drop' | 'swap' | 'equip' | 'loadout_change' | 'unknown';
 }
 
+/** One `item_used` event: epoch ms and the GEP item name. */
+export type ItemUse = { t: number; id: string };
+
 export type WeaponCombatEntry = {
     kills: number;
     assists: number;
@@ -123,6 +126,8 @@ export interface Match {
     /** GEP ring units per location meter (100 as of GEP 317.4). */
     ringUnitsPerMeter?: number;
     weaponTimeline?: WeaponTimelineEntry[];
+    /** Item uses in order. Missing = the match was not recorded, [] = nothing was used. */
+    itemUses?: ItemUse[];
     events: MatchEvent[];
     teamStats: {
         uid: string | null;
@@ -155,7 +160,6 @@ export interface PlayerCandidate {
     rankDiv?: number | null;
     updated_at?: string | null;
     updatedAt?: string | null;
-    matchType?: 'name' | 'alias';
 }
 
 export interface User {

@@ -1,27 +1,34 @@
-const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL as string | undefined) ?? 'https://trace-proxy-server.vercel.app/api';
-import { supabase } from '../lib/supabase';
+import { apiGet } from '../api/client';
+import type { PlayerResponse } from '../api/types';
+import { getMeta } from '../storage/metaStore';
+import { fetchPlayer } from '../storage/playerStore';
 import { legendId } from '../utils/gameIds';
-import { normalizeHistoryForFrontend } from '../utils/matchNormalizer';
-import type { Match } from '../types';
+import { formatFullRankName } from '../utils/helpers';
 
 export interface SearchCandidate {
     uid: string;
     name: string;
-    rank_score?: number;
-    rank_name?: string;
+    hw?: string | number | null;
+    rankScore?: number;
+    rankName?: string;
     level?: number;
     legend?: string | null;
+    updatedAt?: string | null;
 }
 
-export interface RemoteUserStats {
-    uid?: string;
+export interface PlayerProfile {
+    /** Main uid: a linked platform id resolves to it. */
+    uid: string;
     name?: string;
     level?: number;
     prestige?: number;
     rankName?: string;
     rankScore?: number;
     legend?: string | null;
-    avatar?: string;
+    avatar?: string | null;
+    seasonIds: number[];
+    /** This is the stored copy; a call without `shouldDefer` has newer values. */
+    isPending: boolean;
 }
 
 export interface SeasonConfig {
@@ -31,67 +38,53 @@ export interface SeasonConfig {
     endTime: number | null;
 }
 
-const safeJson = async <T>(response: Response): Promise<T | null> => {
-    if (!response.ok) return null;
-    try {
-        return await response.json() as T;
-    } catch {
-        return null;
-    }
+type ProfileRow = NonNullable<PlayerResponse['profile']>;
+type SearchHit = Pick<ProfileRow, 'uid' | 'name' | 'hw' | 'level' | 'rankName' | 'rankDiv' | 'rankScore' | 'legend'> & {
+    updatedAt: number | null;
 };
+
+const rankLabel = ({ rankName, rankDiv }: Pick<ProfileRow, 'rankName' | 'rankDiv'>): string | undefined =>
+    rankName ? formatFullRankName(rankName, rankDiv) : undefined;
 
 export const searchCandidates = async (query: string): Promise<SearchCandidate[]> => {
     const trimmed = query.trim();
     if (!trimmed) return [];
 
-    const url = `${API_BASE_URL}/search-candidates?query=${encodeURIComponent(trimmed)}`;
-    const response = await fetch(url);
-    const json = await safeJson<{ success?: boolean; data?: SearchCandidate[] }>(response);
-    if (!json?.success || !Array.isArray(json.data)) return [];
-    return json.data.map(candidate => ({ ...candidate, legend: legendId(candidate.legend) }));
+    const { results, als } = await apiGet<{ results: SearchHit[]; als?: 'failed' }>(`/search?${new URLSearchParams({ q: trimmed })}`);
+    // "failed" is a lookup that did not finish, not an unknown name.
+    if (als === 'failed') throw new Error('Player lookup failed');
+    return results.map((hit) => ({
+        uid: hit.uid,
+        name: hit.name,
+        hw: hit.hw,
+        rankScore: hit.rankScore ?? undefined,
+        rankName: rankLabel(hit),
+        level: hit.level ?? undefined,
+        legend: legendId(hit.legend),
+        updatedAt: hit.updatedAt == null ? null : new Date(hit.updatedAt).toISOString(),
+    }));
 };
 
-export const fetchUserStatsByUid = async (uid: string): Promise<RemoteUserStats | null> => {
-    if (!uid) return null;
-    const url = `${API_BASE_URL}/apex-stats?query=${encodeURIComponent(uid)}&type=uid&t=${Date.now()}`;
-    const response = await fetch(url);
-    const json = await safeJson<{ success?: boolean; data?: RemoteUserStats & { rank_name?: string; rank_score?: number } }>(response);
-    if (!json?.success || !json.data) return null;
-    // apex-stats returns the stored profile row, so rank fields arrive in snake_case.
-    const { rank_name, rank_score, ...rest } = json.data;
+/** Null when the server does not know the player. */
+export const fetchPlayerProfile = async (uid: string, shouldDefer: boolean): Promise<PlayerProfile | null> => {
+    const player = await fetchPlayer(uid, shouldDefer);
+    if (!player) return null;
+    const { profile, seasonIds } = player;
     return {
-        ...rest,
-        legend: rest.legend ? legendId(rest.legend) : undefined,
-        rankName: rest.rankName ?? rank_name,
-        rankScore: rest.rankScore ?? (rank_score != null ? Number(rank_score) : undefined),
+        uid: player.uid,
+        name: profile?.name,
+        level: profile?.level ?? undefined,
+        prestige: profile?.prestige ?? undefined,
+        rankName: profile ? rankLabel(profile) : undefined,
+        rankScore: profile?.rankScore ?? undefined,
+        legend: profile?.legend ? legendId(profile.legend) : undefined,
+        avatar: profile?.avatar,
+        seasonIds,
+        isPending: player.als === 'pending',
     };
 };
 
-export const fetchHistoryByUid = async (uid: string): Promise<Match[]> => {
-    if (!uid) return [];
-    const url = `${API_BASE_URL}/history?uid=${encodeURIComponent(uid)}&t=${Date.now()}`;
-    const response = await fetch(url);
-    const json = await safeJson<{ history?: unknown[] }>(response);
-    return normalizeHistoryForFrontend(json?.history);
-};
-
 export const fetchSeasons = async (): Promise<SeasonConfig[]> => {
-    const { data, error } = await supabase
-        .from('seasons')
-        .select('id, name, start_time, end_time')
-        .order('id', { ascending: false });
-
-    if (error || !data?.length) {
-        return [];
-    }
-
-    return data
-        .map((season) => ({
-            id: Number(season.id),
-            name: String(season.name ?? `Season ${season.id}`),
-            startTime: season.start_time != null ? Number(season.start_time) : 0,
-            endTime: season.end_time != null ? Number(season.end_time) : null,
-        }))
-        .filter((season: SeasonConfig) => Number.isFinite(season.id))
-        .sort((a: SeasonConfig, b: SeasonConfig) => b.startTime - a.startTime);
+    const seasons = await getMeta<SeasonConfig[]>('seasons');
+    return [...seasons ?? []].sort((a, b) => b.startTime - a.startTime);
 };

@@ -1,5 +1,4 @@
 import type { Match } from '../types';
-import { normalizeMatchForFrontend } from './matchNormalizer';
 
 type DetailCapableMatch = Partial<Match> & { _detailLoaded?: boolean; _detailVersion?: number };
 
@@ -24,17 +23,10 @@ export function isMatchDetailFresh(match: DetailCapableMatch | null | undefined)
     return (match?._detailVersion ?? 0) >= MATCH_DETAIL_VERSION;
 }
 
-export function mergeMatchDetail(existing: Match, detailInput: unknown): Match | null {
-    const detail = normalizeMatchForFrontend(detailInput);
-    if (!detail) return existing;
-
-    return {
-        ...existing,
-        ...detail,
-        matchId: existing.matchId,
-        _detailLoaded: true,
-        _detailVersion: MATCH_DETAIL_VERSION,
-    };
+/** A v2 detail has no summary fields. */
+export function mergeStoredDetail(summary: Match, detail: Match): Match {
+    const { events, itemUses, path, weaponTimeline, ringRounds, ringUnitsPerMeter } = detail;
+    return markMatchDetailLoaded({ ...summary, events, itemUses, path, weaponTimeline, ringRounds, ringUnitsPerMeter });
 }
 
 /** Live Store matches carry everything the current build captures (ringRounds included). */

@@ -115,15 +115,3 @@ export const loadDemoProfile = (): Promise<DemoProfile> => {
     });
     return cached;
 };
-
-/** Season-stats payload filter, same split as the server's player_season_stats. */
-export const filterDemoMatchesByMode = (
-    matches: Match[],
-    mode: 'ALL' | 'RANKED' | 'TRIO' | 'DUO',
-): Match[] => matches.filter((m) => {
-    const n = String(m.mode ?? '').toLowerCase();
-    if (mode === 'ALL') return n.includes('ranked') || n.includes('trio') || n.includes('duo');
-    if (mode === 'RANKED') return n.includes('ranked');
-    if (mode === 'TRIO') return n.includes('trio') && !n.includes('ranked');
-    return n.includes('duo') && !n.includes('ranked');
-});
