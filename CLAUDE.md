@@ -8,7 +8,7 @@
 |---|---|
 | 작업 항목 | `sjbong0904/ApexTrace-web`의 GitHub 이슈 (양식은 `.github/ISSUE_TEMPLATE/`) |
 | 버전 | 마일스톤: 일정이 잡힌 작업은 `v0.2.0` 이후 버전, 아직 일정이 없는 아이디어는 `Backlog` |
-| 보드 | GitHub 프로젝트 "ApexTrace" (`gh project ... 1 --owner sjbong0904`). ApexTrace-app, ApexTrace-api와 함께 쓰는 보드이며, 공통 규칙은 전역 `CLAUDE.md`의 "ApexTrace 프로젝트 관리" 절에 있습니다. |
+| 보드 | GitHub 프로젝트 "ApexTrace" (`gh project ... 1 --owner sjbong0904`). ApexTrace-app, ApexTrace-api와 함께 쓰는 보드이며, 공통 규칙은 전역 `CLAUDE.md`의 "프로젝트 관리" 절에 있습니다. |
 | 결정 기록 | `docs/decisions/NNNN-제목.md`, `0000-template.md`를 복사해서 작성 |
 | 릴리스 노트 | `CHANGELOG.md`, release-please가 작성. 항목을 직접 고치지 않습니다. |
 

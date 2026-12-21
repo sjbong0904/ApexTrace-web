@@ -52,27 +52,20 @@
 .brand {
   display: flex;
   align-items: center;
-  gap: 16px;
+  gap: 12px;
+  max-width: 100%;
   margin-bottom: 32px;
 }
 
-.brand img {
-  display: block;
-  width: 72px;
-  height: 72px;
-}
-
-.brand-text {
-  display: flex;
-  align-items: baseline;
-  gap: 10px;
-}
-
 .brand-name {
-  font-size: 44px;
-  line-height: 1;
-  font-weight: 600;
-  letter-spacing: -0.02em;
+  min-width: 0;
+}
+
+.brand-name img {
+  display: block;
+  width: 360px;
+  max-width: 100%;
+  height: auto;
 }
 
 .brand-by {
@@ -318,13 +311,8 @@
 }
 
 @media (max-width: 900px) {
-  .brand img {
-    width: 56px;
-    height: 56px;
-  }
-
-  .brand-name {
-    font-size: 36px;
+  .brand-name img {
+    width: 288px;
   }
 
   .brand-by {
@@ -333,21 +321,24 @@
 }
 
 @media (max-width: 480px) {
-  .brand {
-    gap: 12px;
+  .home {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto 1fr auto;
   }
 
-  .brand img {
-    width: 48px;
-    height: 48px;
-  }
-
-  .brand-name {
-    font-size: 30px;
-  }
-
-  .brand-text {
+  .home-top {
+    flex-wrap: wrap;
     gap: 8px;
+    padding: 12px 16px;
+  }
+
+  .brand {
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .brand-name img {
+    width: 240px;
   }
 }
 
