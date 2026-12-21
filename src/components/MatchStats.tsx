@@ -548,14 +548,14 @@ const MatchStats = ({ match, onUserSelect, view = 'full', comparison = null }: M
             },
             {
                 key: 'knocked',
-                label: t('matchStats.timesKnocked', { defaultValue: 'Times knocked' }),
+                label: t('matchUi.timesKnocked', { defaultValue: 'Downs' }),
                 value: timesKnocked,
                 suffix: t('matchStats.timesSuffix', { defaultValue: 'x' }),
             },
             {
                 key: 'support',
-                label: t('matchStats.revivesRespawns', { defaultValue: 'Revived · Respawned' }),
-                value: support ? `${support.revives} · ${support.respawns}` : null,
+                label: t('matchUi.revivedRespawned', { defaultValue: 'Revived / Respawned' }),
+                value: support ? `${support.revives} / ${support.respawns}` : null,
                 hint: support
                     ? t('matchStats.revivesRespawnsHint', { revives: support.revives, respawns: support.respawns, defaultValue: 'Revived {{revives}}x · Respawned {{respawns}}x' })
                     : notCollected,
@@ -663,7 +663,7 @@ const MatchStats = ({ match, onUserSelect, view = 'full', comparison = null }: M
                             minWidth: '120px'
                         }}>
                             <span style={{ fontSize: '10px', color: 'var(--color-text-dim)', marginBottom: '2px' }}>
-                                {t('matchStats.matchPlaystyle')}
+                                {t('matchStats.playedLike')}
                             </span>
                             <span style={{ fontSize: '12px', fontWeight: 'bold', color: 'var(--color-text-dim)' }}>
                                 {style.name}
@@ -786,7 +786,7 @@ const MatchStats = ({ match, onUserSelect, view = 'full', comparison = null }: M
                             minWidth: '120px'
                         }}>
                             <span style={{ fontSize: '10px', color: 'var(--color-text-dim)', marginBottom: '2px' }}>
-                                {t('matchStats.matchPlaystyle')}
+                                {t('matchStats.playedLike')}
                             </span>
                             <span style={{ fontSize: '12px', fontWeight: 'bold', color: 'var(--color-text-dim)' }}>
                                 {style.name}

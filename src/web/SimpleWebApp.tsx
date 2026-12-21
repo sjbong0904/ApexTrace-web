@@ -856,13 +856,13 @@ export default function SimpleWebApp() {
                                                                     </div>
                                                                 </div>
                                                                 <div className="mr-stat" style={isNarrowLayout ? { width: '56px' } : undefined}>
-                                                                    <span className="mr-label">{t('match.damage')}</span>
+                                                                    <span className="mr-label">{t('match.col.damage')}</span>
                                                                     <span className="mr-value" style={isIncomplete ? { color: 'var(--color-text-faint)' } : undefined}>
                                                                         {isIncomplete || match.damage == null ? '-' : Math.round(match.damage)}
                                                                     </span>
                                                                 </div>
                                                                 <div className="mr-stat" style={isNarrowLayout ? { width: '56px' } : undefined}>
-                                                                    <span className="mr-label">{t('match.kills')}</span>
+                                                                    <span className="mr-label">{t('match.col.kills')}</span>
                                                                     <span className="mr-value" style={isIncomplete ? { color: 'var(--color-text-faint)' } : undefined}>
                                                                         {formatStat(match.kills)}
                                                                     </span>
@@ -870,13 +870,13 @@ export default function SimpleWebApp() {
                                                                 {!isNarrowLayout && (
                                                                     <>
                                                                         <div className="mr-stat">
-                                                                            <span className="mr-label">{t('match.assists')}</span>
+                                                                            <span className="mr-label">{t('match.col.assists')}</span>
                                                                             <span className="mr-value" style={isIncomplete ? { color: 'var(--color-text-faint)' } : undefined}>
                                                                                 {formatStat(match.assists)}
                                                                             </span>
                                                                         </div>
                                                                         <div className="mr-stat">
-                                                                            <span className="mr-label">{t('match.knocks')}</span>
+                                                                            <span className="mr-label">{t('match.col.knocks')}</span>
                                                                             <span className="mr-value" style={isIncomplete ? { color: 'var(--color-text-faint)' } : undefined}>
                                                                                 {formatStat(match.knocks)}
                                                                             </span>

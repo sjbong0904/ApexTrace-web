@@ -84,7 +84,7 @@ export const MatchStatsPanel = ({
                     {t('matchDetails.overview', { defaultValue: 'Overview' })}
                 </button>
                 <button type="button" onClick={() => setView('detail')} style={{ ...matchPanelTabStyle(view === 'detail'), borderRight: 'none' }}>
-                    {t('matchDetails.detailStats', { defaultValue: 'Details' })}
+                    {t('matchUi.details', { defaultValue: 'Details' })}
                 </button>
             </div>
             <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', overflowX: 'hidden' }}>
@@ -165,13 +165,11 @@ const MatchDetailTabs = ({ match, onUserSelect, forceSplit = false, includeComba
                     </button>
                 )}
                 <button type="button" onClick={() => setActiveTab('stats')} style={matchPanelTabStyle(activeTab === 'stats')}>
-                    {includeCombatLog
-                        ? t('matchDetails.detailStats', { defaultValue: 'Details' })
-                        : t('matchDetails.stats', { defaultValue: 'Stats' })}
+                    {t('matchUi.details', { defaultValue: 'Details' })}
                 </button>
                 {includeCombatLog && (
                     <button type="button" onClick={() => setActiveTab('combat')} style={matchPanelTabStyle(activeTab === 'combat')}>
-                        {t('combatLog.tabTitle')}
+                        {t('combatLog.title')}
                     </button>
                 )}
                 <button type="button" onClick={() => setActiveTab('loadout')} style={{ ...matchPanelTabStyle(activeTab === 'loadout'), borderRight: 'none' }}>
