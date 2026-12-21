@@ -487,8 +487,7 @@ export default function SimpleWebApp() {
             <div className="shell-bar">
                 <div className="shell-bar-inner">
                     <button type="button" className="shell-logo" onClick={goHome} aria-label="ApexTrace home">
-                        <img src="/brand/apextrace-mark-192.png" alt="" width={28} height={28} />
-                        ApexTrace
+                        <img src="/brand/apextrace-wordmark.svg" alt="" width={168} height={29} />
                     </button>
                     <SiteNavMenu active={mainTab === 'TIER_TABLE' ? 'tierTable' : 'search'} onSelectSearch={goHome} onSelectTierTable={() => { setMainTab('TIER_TABLE'); navigateTo({ view: 'tierTable' }, 'push'); }} />
                     <div className="shell-search">

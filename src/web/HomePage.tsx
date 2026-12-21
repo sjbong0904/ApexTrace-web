@@ -61,18 +61,17 @@ export default function HomePage({
 
             <main className="home-main">
                 <div className="brand">
-                    <img src="/brand/apextrace-mark-192.png" alt="" width={72} height={72} />
-                    <div className="brand-text">
-                        <h1 className="brand-name">ApexTrace</h1>
-                        <span className="brand-by">
-                            by
-                            <svg viewBox="0 0 64 64" width={13} height={13} aria-hidden>
-                                <path d="M48 15H16L48 49H16" fill="none" stroke="currentColor" strokeWidth={8} strokeLinecap="square" strokeLinejoin="bevel" />
-                                <circle cx={16} cy={49} r={8} fill="#F2A42E" />
-                            </svg>
-                            SiNiz Lab
-                        </span>
-                    </div>
+                    <h1 className="brand-name">
+                        <img src="/brand/apextrace-wordmark.svg" alt="ApexTrace" width={360} height={62} />
+                    </h1>
+                    <span className="brand-by">
+                        by
+                        <svg viewBox="0 0 64 64" width={13} height={13} aria-hidden>
+                            <path d="M48 15H16L48 49H16" fill="none" stroke="currentColor" strokeWidth={8} strokeLinecap="square" strokeLinejoin="bevel" />
+                            <circle cx={16} cy={49} r={8} fill="#F2A42E" />
+                        </svg>
+                        SiNiz Lab
+                    </span>
                 </div>
 
                 <form role="search" onSubmit={handleSubmit}>

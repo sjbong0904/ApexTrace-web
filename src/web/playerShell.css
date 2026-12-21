@@ -16,18 +16,12 @@
   display: inline-flex;
   align-items: center;
   flex-shrink: 0;
-  gap: 8px;
   margin: 0;
   padding: 0;
   border: none;
   border-radius: 0;
   background: transparent;
   color: var(--color-text-primary);
-  font-family: inherit;
-  font-size: 17px;
-  font-weight: 600;
-  line-height: 24px;
-  white-space: nowrap;
   cursor: pointer;
   transition: color 0.15s, background-color 0.15s, border-color 0.15s;
 }
@@ -42,8 +36,8 @@
 
 .shell-logo img {
   display: block;
-  width: 28px;
-  height: 28px;
+  width: clamp(120px, 18vw, 168px);
+  height: auto;
   flex-shrink: 0;
 }
 
