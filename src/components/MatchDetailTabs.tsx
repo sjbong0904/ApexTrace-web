@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { Match } from '../types';
 import MatchStats from './MatchStats';
@@ -84,7 +84,7 @@ export const MatchStatsPanel = ({
                     {t('matchDetails.overview', { defaultValue: 'Overview' })}
                 </button>
                 <button type="button" onClick={() => setView('detail')} style={{ ...matchPanelTabStyle(view === 'detail'), borderRight: 'none' }}>
-                    {t('matchDetails.detailStats', { defaultValue: 'Details' })}
+                    {t('matchUi.details', { defaultValue: 'Details' })}
                 </button>
             </div>
             <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', overflowX: 'hidden' }}>
@@ -122,6 +122,9 @@ const SplitPanels = ({
     </div>
 );
 
+/** Four tabs share a phone's width: size them by their text, since equal widths cut the longer labels. */
+const FOUR_TAB_STYLE: CSSProperties = { flex: '1 1 auto', padding: '8px 3px', letterSpacing: 0 };
+
 const MatchDetailTabs = ({ match, onUserSelect, forceSplit = false, includeCombatLog = false, comparison = null, trailing = null, onSeek, seekTimestamp = null }: MatchDetailTabsProps) => {
     const { t } = useTranslation();
     const [activeTab, setActiveTab] = useState<DetailTab>(includeCombatLog ? 'overview' : 'stats');
@@ -129,6 +132,10 @@ const MatchDetailTabs = ({ match, onUserSelect, forceSplit = false, includeComba
     // Forced modes come straight from props; only the auto mode is measured.
     const split = forceSplit ? true : includeCombatLog ? false : measuredSplit;
     const rootRef = useRef<HTMLDivElement>(null);
+    const tabStyle = (tab: DetailTab): CSSProperties => ({
+        ...matchPanelTabStyle(activeTab === tab),
+        ...(includeCombatLog ? FOUR_TAB_STYLE : {}),
+    });
 
     useEffect(() => {
         if (forceSplit || includeCombatLog) return;
@@ -160,21 +167,19 @@ const MatchDetailTabs = ({ match, onUserSelect, forceSplit = false, includeComba
         >
             <div style={{ ...MATCH_PANEL_HEADER, padding: 0, display: 'flex' }}>
                 {includeCombatLog && (
-                    <button type="button" onClick={() => setActiveTab('overview')} style={matchPanelTabStyle(activeTab === 'overview')}>
+                    <button type="button" onClick={() => setActiveTab('overview')} style={tabStyle('overview')}>
                         {t('matchDetails.overview', { defaultValue: 'Overview' })}
                     </button>
                 )}
-                <button type="button" onClick={() => setActiveTab('stats')} style={matchPanelTabStyle(activeTab === 'stats')}>
-                    {includeCombatLog
-                        ? t('matchDetails.detailStats', { defaultValue: 'Details' })
-                        : t('matchDetails.stats', { defaultValue: 'Stats' })}
+                <button type="button" onClick={() => setActiveTab('stats')} style={tabStyle('stats')}>
+                    {t('matchUi.details', { defaultValue: 'Details' })}
                 </button>
                 {includeCombatLog && (
-                    <button type="button" onClick={() => setActiveTab('combat')} style={matchPanelTabStyle(activeTab === 'combat')}>
-                        {t('combatLog.tabTitle')}
+                    <button type="button" onClick={() => setActiveTab('combat')} style={tabStyle('combat')}>
+                        {t('combatLog.title')}
                     </button>
                 )}
-                <button type="button" onClick={() => setActiveTab('loadout')} style={{ ...matchPanelTabStyle(activeTab === 'loadout'), borderRight: 'none' }}>
+                <button type="button" onClick={() => setActiveTab('loadout')} style={{ ...tabStyle('loadout'), borderRight: 'none' }}>
                     {t('matchDetails.loadout', { defaultValue: 'Loadout' })}
                 </button>
                 {trailing}
