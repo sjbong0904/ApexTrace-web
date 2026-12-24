@@ -6,10 +6,11 @@ import { FaHandshake } from 'react-icons/fa';
 import { GiCrossedSwords } from 'react-icons/gi';
 
 import { useTranslation } from 'react-i18next';
+import { weaponLabel } from '../utils/displayNames';
 import { isThrowable } from '../utils/gameIds';
-import { weaponLabel } from '../utils/weaponLabel';
 import { getWeaponSilhouetteUrl, WHITE_SILHOUETTE_FILTER } from '../utils/weaponTheme';
-import { MATCH_PANEL_BODY_PADDING, MATCH_PANEL_HEADER, matchTimelineContentStyle, matchTimelineRowGap, matchTimelineRowStyle, matchTimelineTimeStyle } from './matchPanelStyles';
+import { MATCH_PANEL_BODY_PADDING, matchTimelineContentStyle, matchTimelineRowGap, matchTimelineRowStyle, matchTimelineTimeStyle } from './matchPanelStyles';
+import { fs, space } from '../theme';
 
 /**
  * Fixed kill-feed columns: attacker | weapon | event icon | victim.
@@ -23,7 +24,7 @@ const killFeedGridStyle: React.CSSProperties = {
     minWidth: 0,
     display: 'grid',
     gridTemplateColumns: `minmax(0, 1fr) ${WEAPON_SLOT}px ${EVENT_ICON_SLOT}px minmax(0, 1fr)`,
-    columnGap: 6,
+    columnGap: space[3],
     alignItems: 'center',
 };
 
@@ -71,7 +72,7 @@ const formatLogName = (
 const EventWeapon = ({ weapon }: { weapon?: string | null }) => {
     const { t } = useTranslation();
     const [failed, setFailed] = useState(false);
-    if (!weapon || failed) return null;
+    if (!weapon || failed || weapon.toLowerCase() === 'unknown') return null;
     const src = getWeaponSilhouetteUrl(weapon);
     if (!src) return null;
     const name = weaponLabel(t, weapon);
@@ -88,15 +89,9 @@ const EventWeapon = ({ weapon }: { weapon?: string | null }) => {
 
 interface CombatLogProps {
     match: Match;
-    /** Used inside a tab strip that already names the panel. */
-    hideHeader?: boolean;
-    /** Row clicked → move the map replay to this epoch-ms moment. */
-    onSeek?: (timestamp: number) => void;
-    /** Highlight the row last sent to the replay. */
-    activeTimestamp?: number | null;
 }
 
-const CombatLog = ({ match, hideHeader = false, onSeek, activeTimestamp = null }: CombatLogProps) => {
+const CombatLog = ({ match }: CombatLogProps) => {
     const { t } = useTranslation();
     const events = match.events || [];
     const startTime = match.startTime;
@@ -110,7 +105,7 @@ const CombatLog = ({ match, hideHeader = false, onSeek, activeTimestamp = null }
 
     if (validEvents.length === 0) {
         return (
-            <div style={{ width: '100%', height: '100%', background: 'var(--color-bg-sub-header)', color: 'var(--color-text-faint)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '13px' }}>
+            <div style={{ width: '100%', height: '100%', background: 'var(--color-bg-sub-header)', color: 'var(--color-text-faint)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: fs.body }}>
                 {t('combatLog.noEvents')}
             </div>
         );
@@ -127,12 +122,6 @@ const CombatLog = ({ match, hideHeader = false, onSeek, activeTimestamp = null }
             background: 'var(--color-bg-sub-header)',
             overflow: 'hidden',
         }}>
-            
-            {!hideHeader && <div style={MATCH_PANEL_HEADER}>
-                <span>{t('combatLog.title')}</span>
-                <span style={{ fontWeight: 400 }}>{t('combatLog.eventsCount', { count: validEvents.length })}</span>
-            </div>}
-
             <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', padding: MATCH_PANEL_BODY_PADDING }}>
                 {validEvents.map((event, index) => {
                     const attackerDisplay = formatLogName(
@@ -184,20 +173,12 @@ const CombatLog = ({ match, hideHeader = false, onSeek, activeTimestamp = null }
                     return (
                         <div
                             key={index}
-                            role={onSeek ? 'button' : undefined}
-                            tabIndex={onSeek ? 0 : undefined}
-                            title={onSeek ? t('combatLog.seekHint', { defaultValue: 'Show this moment in the replay' }) : undefined}
-                            onClick={onSeek ? () => onSeek(event.timestamp) : undefined}
-                            onKeyDown={onSeek ? (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onSeek(event.timestamp); } } : undefined}
                             style={{
                                 ...matchTimelineRowStyle({
                                     background: rowBg,
                                     borderLeft: `4px solid ${borderColor}`,
                                 }),
                                 ...matchTimelineRowGap(index === validEvents.length - 1),
-                                cursor: onSeek ? 'pointer' : undefined,
-                                outline: activeTimestamp === event.timestamp ? '1px solid var(--color-rank-first)' : undefined,
-                                outlineOffset: -1,
                             }}
                         >
                             <div style={matchTimelineTimeStyle}>

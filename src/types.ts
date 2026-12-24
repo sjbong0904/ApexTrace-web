@@ -85,8 +85,8 @@ export interface Match {
     placement: number | string | null;
     kills: number | null;
     assists: number | null;
-    /** Local player deaths this match (combat-log count). Null/omit = legacy. */
-    deaths?: number | null;
+    /** Local player deaths this match (combat-log count). */
+    deaths: number;
     knocks: number | null;
     damage: number | null;
     /** GEP signals missing/estimated at capture; shown in the incomplete-badge tooltip. */
@@ -138,11 +138,9 @@ export interface Match {
     teammateKills?: Record<string, number>;
     /** Client-only flag: Tier-2 detail fetched and merged */
     _detailLoaded?: boolean;
-    /** MATCH_DETAIL_VERSION the detail was fetched under (missing = pre-ring cache). */
-    _detailVersion?: number;
 }
 
-/** A search hit / address-book row as the background returns it (snake_case DB rows or camelCase ALS data). */
+/** A search hit / address-book row as the background returns it. */
 export interface PlayerCandidate {
     uid: string;
     name: string;
@@ -160,21 +158,6 @@ export interface PlayerCandidate {
     rankDiv?: number | null;
     updated_at?: string | null;
     updatedAt?: string | null;
-}
-
-export interface User {
-    uid: string | null;
-    name: string;
-    level: number;
-    prestige: number;
-    rankName: string;
-    rankScore: number;
-    legend: string | null;
-    avatar: string | null;
-    /** GEP player_stats_career (local player live, or DB once they used the app). */
-    currentXp?: number | null;
-    neededXp?: number | null;
-    gepSyncedAt?: string | null;
 }
 
 /** One BR season block from GEP player_stats (`br_*_latest` / `br_*_history[]`). */

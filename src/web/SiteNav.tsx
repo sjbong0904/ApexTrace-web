@@ -1,11 +1,10 @@
 import { useTranslation } from 'react-i18next';
 import { LuDownload, LuSearch, LuTable } from 'react-icons/lu';
 import AppSelect from '../components/AppSelect';
+import { OVERWOLF_STORE_URL } from '../constants/app';
 import { APP_LANGUAGES } from '../constants/languages';
 import { changeAppLanguage } from '../lib/loadLanguages';
 import './siteNav.css';
-
-export const OVERWOLF_STORE_URL = '';
 
 export function SiteNavMenu({
     active,

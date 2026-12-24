@@ -1,5 +1,7 @@
 import { ApiError, apiGet } from '../api/client';
-import type { PlayerResponse } from '../api/types';
+import type { PlayerResponse, SplitPeaksResponse } from '../api/types';
+import { notifyPlayerUpdated } from '../utils/playerUpdates';
+import type { SplitPeak } from '../utils/splitPeaks';
 import { committed, openDb, resultOf, STORES } from './db';
 
 /** Matches of older players are dropped so a visitor's browser does not fill up. */
@@ -29,9 +31,18 @@ export async function fetchPlayer(uid: string, shouldDefer: boolean): Promise<Pl
     try {
         const player = await apiGet<PlayerResponse>(`/players/${encodeURIComponent(uid)}${shouldDefer ? '?als=defer' : ''}`);
         await rememberPlayer(player.uid);
+        notifyPlayerUpdated(player.uid);
         return player;
     } catch (error) {
         if (error instanceof ApiError && error.status === 404) return null;
         throw error;
     }
+}
+
+export async function fetchSplitPeaks(uid: string): Promise<SplitPeak[]> {
+    const { peaks } = await apiGet<SplitPeaksResponse>(`/players/${encodeURIComponent(uid)}/split-peaks`);
+    if (!Array.isArray(peaks) || peaks.some((peak) => !Number.isFinite(peak?.rankScore) || !Number.isInteger(peak?.seasonId))) {
+        throw new Error('Invalid split peak response');
+    }
+    return peaks;
 }

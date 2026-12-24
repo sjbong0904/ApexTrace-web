@@ -1,5 +1,5 @@
 import type { Match, MatchEvent, WeaponTimelineEntry } from '../types';
-import { normalizeWeaponCombat, normalizeWeaponThreats } from './weaponCombat';
+import { normalizeWeaponCombat, normalizeWeaponThreats } from './weaponMatchStats';
 import { legendId, mapId, weaponId } from './gameIds';
 
 type JsonObject = Record<string, unknown>;
@@ -8,7 +8,7 @@ type MaybeMatch = Partial<Match> & JsonObject;
 /** Background runtime keys that may ride along on live Store matches. */
 const PRIVATE_KEYS = ['startPos', 'endPos', 'isDead'];
 /** `_`-prefixed keys are runtime state except the client's own detail marker. */
-const KEEP_UNDERSCORE_KEYS = new Set(['_detailLoaded', '_detailVersion']);
+const KEEP_UNDERSCORE_KEYS = new Set(['_detailLoaded']);
 const TIMELINE_WEAPON_KEYS = ['primary', 'secondary', 'previousPrimary', 'previousSecondary', 'equipped'] as const;
 
 const isObject = (value: unknown): value is JsonObject =>
@@ -59,9 +59,7 @@ export const normalizeMatchForFrontend = (input: unknown): Match | null => {
             : (source.placement === undefined ? 0 : source.placement) as number | string | null,
         kills: toNullableNumber(source.kills, 0),
         assists: toNullableNumber(source.assists, 0),
-        deaths: source.deaths === undefined || source.deaths === null
-            ? null
-            : toNumber(source.deaths),
+        deaths: toNumber(source.deaths),
         knocks: toNullableNumber(source.knocks, 0),
         damage: toNullableNumber(source.damage, 0),
         squadKills: toNumber(source.squadKills),
@@ -118,12 +116,4 @@ export const normalizeMatchForFrontend = (input: unknown): Match | null => {
     });
 
     return normalized;
-};
-
-export const normalizeHistoryForFrontend = (history: unknown): Match[] => {
-    if (!Array.isArray(history)) return [];
-
-    return history
-        .map(normalizeMatchForFrontend)
-        .filter((match): match is Match => Boolean(match));
 };

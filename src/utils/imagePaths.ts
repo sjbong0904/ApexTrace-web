@@ -50,6 +50,12 @@ export function itemImage(id: string): string {
     return `${LOCAL_IMAGE_ROOT}/items/${slug(id)}.png`;
 }
 
+/** Returns '' without a legend so the caller can fall back to a portrait. */
+export function ultimateImage(legend?: string | null): string {
+    const id = legendId(legend);
+    return id ? `${LOCAL_IMAGE_ROOT}/ultimates/${id}.png` : '';
+}
+
 export function eventImage(name: string): string {
     const stem = fileStem(name);
     return `${LOCAL_IMAGE_ROOT}/events/${stem === 'death1' ? 'death' : slug(stem)}.png`;

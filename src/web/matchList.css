@@ -1,0 +1,109 @@
+.match-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+}
+
+.match-list-empty {
+  padding: 40px;
+  border: 2px dashed var(--color-border);
+  border-radius: var(--radius-lg);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-body-lg);
+  line-height: 1.5;
+  text-align: center;
+}
+
+.match-pager {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 15px;
+  margin-top: 10px;
+  padding: 15px 0;
+  border-top: 1px solid var(--color-border);
+  color: var(--color-text-dim);
+  font-size: var(--font-size-body-lg);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.match-pager button {
+  padding: 8px 16px;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: var(--color-border-light);
+  color: var(--color-text-primary);
+  font-family: inherit;
+  font-size: var(--font-size-body);
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.match-pager button:disabled {
+  background: var(--color-bg-card-hover);
+  color: var(--color-text-faint);
+  cursor: not-allowed;
+}
+
+.mode-filters {
+  max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.mode-filters::-webkit-scrollbar {
+  display: none;
+}
+
+.mode-filters button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  min-height: var(--control-h-sm);
+  padding: 0 12px;
+  border: none;
+  border-radius: var(--radius-xs);
+  background: transparent;
+  color: var(--color-text-faint);
+  font-family: inherit;
+  font-size: var(--font-size-label);
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.mode-filters button:hover {
+  color: var(--color-text-primary);
+}
+
+.mode-filters button[aria-pressed='true'] {
+  background: var(--color-bg-card-hover);
+  color: var(--color-text-primary);
+}
+
+/* Floats over the bottom of the list, so a long list can be collapsed from anywhere. */
+.collapse-all {
+  position: absolute;
+  bottom: 16px;
+  left: 50%;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  height: 36px;
+  padding: 0 var(--space-7);
+  border: 1px solid var(--color-border-light);
+  border-radius: var(--radius-full);
+  background: var(--color-bg-card-hover);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+  color: var(--color-text-primary);
+  font-family: inherit;
+  font-size: var(--font-size-body);
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  transform: translateX(-50%);
+}

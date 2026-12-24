@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
-import type { PlaystyleKey } from '../utils/playstyle';
+import { PLAYSTYLE_ICON_VIEW_BOX, type PlaystyleKey } from '../utils/playstyle';
 
 type IconPaths = Record<PlaystyleKey, readonly string[]>;
 
-/** Loaded once on first use, so the ~50 KB of path data stays out of the startup bundle. */
+/** Loaded once on first use, so the path data stays out of the startup bundle. */
 let pathsPromise: Promise<IconPaths> | null = null;
 let loadedPaths: IconPaths | null = null;
 const loadPaths = () => {
@@ -30,7 +30,7 @@ const PlaystyleIcon = ({ playstyle, className }: { playstyle: PlaystyleKey; clas
     const d = paths?.[playstyle];
     if (!d) return null;
     return (
-        <svg className={className} viewBox="0 0 512 512" fill="currentColor" aria-hidden="true" focusable="false">
+        <svg className={className} viewBox={PLAYSTYLE_ICON_VIEW_BOX} fillRule="evenodd" fill="currentColor" aria-hidden="true" focusable="false">
             {d.map((p, i) => <path key={i} d={p} />)}
         </svg>
     );

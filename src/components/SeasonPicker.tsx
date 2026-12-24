@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import AppSelect from './AppSelect';
 import type { SeasonBoundary } from '../utils/seasons';
 import { findSeasonGroup, groupSeasons, splitNumberOf } from '../utils/seasonGroups';
+import { fs, space, radius, controlH, segmentedGroup } from '../theme';
 
 interface SeasonPickerProps {
     seasons: SeasonBoundary[];
@@ -11,6 +12,11 @@ interface SeasonPickerProps {
     wholeSeason: boolean;
     onChange: (next: { seasonId: number; wholeSeason: boolean }) => void;
     compact?: boolean;
+    /**
+     * Fill the parent's width: the season select takes the free space, split buttons stay on the right.
+     * They move below the select where both do not fit (long split names in the narrowest window with ads).
+     */
+    fill?: boolean;
 }
 
 /** Seasons normally have two splits; slots always show at least Split 1 / Split 2. */
@@ -22,7 +28,7 @@ const MIN_SPLIT_SLOTS = 2;
  * Season is always available (on a one-split season it covers the same games as that split,
  * but also turns on the account-level season card in Statistics).
  */
-const SeasonPicker = ({ seasons, selectedSeasonId, wholeSeason, onChange, compact = false }: SeasonPickerProps) => {
+const SeasonPicker = ({ seasons, selectedSeasonId, wholeSeason, onChange, compact = false, fill = false }: SeasonPickerProps) => {
     const { t } = useTranslation();
     const groups = useMemo(() => groupSeasons(seasons), [seasons]);
     const group = findSeasonGroup(groups, selectedSeasonId);
@@ -43,18 +49,22 @@ const SeasonPicker = ({ seasons, selectedSeasonId, wholeSeason, onChange, compac
     );
 
     const pill = (active: boolean, disabled: boolean): React.CSSProperties => ({
-        padding: compact ? '6px 10px' : '6px 12px', fontSize: 11, fontWeight: 'bold',
-        border: 'none', borderRadius: 4, cursor: disabled ? 'not-allowed' : 'pointer',
+        padding: compact ? '6px 10px' : '6px 12px', minHeight: controlH.sm, display: 'inline-flex', alignItems: 'center', fontSize: fs.label, fontWeight: 'bold',
+        border: 'none', borderRadius: radius.xs, cursor: disabled ? 'not-allowed' : 'pointer',
         background: active ? 'var(--color-bg-card-hover)' : 'transparent',
         color: active ? 'var(--color-text-primary)' : 'var(--color-text-faint)',
         opacity: disabled ? 0.35 : 1,
-        outline: 'none', boxShadow: 'none', whiteSpace: 'nowrap', flexShrink: 0,
+        whiteSpace: 'nowrap', flexShrink: 0,
     });
 
     return (
-        <div style={{ display: 'flex', alignItems: 'center', gap: compact ? 8 : 10, flexShrink: 0, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
+        <div style={fill
+            ? { display: 'flex', alignItems: 'center', gap: compact ? space[4] : space[5], flexWrap: 'wrap', width: '100%', minWidth: 0 }
+            : { display: 'flex', alignItems: 'center', gap: compact ? space[4] : space[5], flexShrink: 0, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
             <AppSelect
-                sizeVariant="md"
+                sizeVariant="group"
+                wrapStyle={fill ? { flex: '1 1 auto' } : undefined}
+                style={fill ? { minWidth: 0 } : undefined}
                 value={group?.key ?? ''}
                 onChange={(e) => {
                     const next = groups.find((g) => g.key === e.target.value);
@@ -66,7 +76,7 @@ const SeasonPicker = ({ seasons, selectedSeasonId, wholeSeason, onChange, compac
                     <option key={g.key} value={g.key}>{seasonLabel(g)}</option>
                 ))}
             </AppSelect>
-            <div role="group" aria-label={t('seasonPicker.splitGroup', { defaultValue: 'Split' })} style={{ display: 'flex', gap: 5, background: 'var(--color-bg-deep)', padding: 4, borderRadius: 6, flexShrink: 0 }}>
+            <div role="group" aria-label={t('seasonPicker.splitGroup', { defaultValue: 'Split' })} style={segmentedGroup}>
                 {slots.map(({ number, split }) => {
                     const disabled = !split;
                     const active = !disabled && !wholeActive && split.id === selectedSeasonId;

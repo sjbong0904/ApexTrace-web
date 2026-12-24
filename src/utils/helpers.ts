@@ -1,5 +1,5 @@
 import { MAP_DATA as LOCAL_MAP_DATA, UNKNOWN_MAP_CONFIG, type MapConfig } from './constants';
-import { legendId, mapId, mapName } from './gameIds';
+import { legendId, mapId } from './gameIds';
 import { mapImage } from './imagePaths';
 import type { Season } from './match';
 
@@ -29,17 +29,13 @@ export const STAT_TIER_COLOR = {
     elite: 'var(--color-rank-first)',
 } as const;
 
-/**
- * Match placement accent (shared with STAT_TIER_COLOR):
- * 1 → elite · 2–5 → high · 6–10 → normal · 11+ → low.
- */
-export const getRankColor = (rank: number | string | null | undefined) => {
-    if (rank === 1 || rank === '1' || rank === '#1') return STAT_TIER_COLOR.elite;
-    const r = parseInt(String(rank).replace('#', ''));
-    if (isNaN(r)) return STAT_TIER_COLOR.low;
-    if (r <= 5) return STAT_TIER_COLOR.high;
-    if (r <= 10) return STAT_TIER_COLOR.normal;
-    return STAT_TIER_COLOR.low;
+export type PlacementBand = 'first' | 'top' | 'mid' | 'low';
+
+export const placementBand = (place: number): PlacementBand => {
+    if (place === 1) return 'first';
+    if (place <= 5) return 'top';
+    if (place <= 10) return 'mid';
+    return 'low';
 };
 
 const parseStatNumber = (value: string | number | null | undefined): number | null => {
@@ -88,14 +84,6 @@ export const getKadColor = (kad: string | number | null | undefined): string => 
 export const getAvgDamageColor = (avgDamage: string | number): string =>
     colorForHigherIsBetter(avgDamage, 300, 600, 1000);
 
-/** Avg kills / game: <0.5 low · 0.5–1.5 normal · 1.5–3 high · ≥3 elite. */
-export const getAvgKillsColor = (avgKills: string | number): string =>
-    colorForHigherIsBetter(avgKills, 0.5, 1.5, 3);
-
-/** Avg assists / game: <0.5 low · 0.5–1.5 normal · 1.5–3 high · ≥3 elite. */
-export const getAvgAssistsColor = (avgAssists: string | number): string =>
-    colorForHigherIsBetter(avgAssists, 0.5, 1.5, 3);
-
 /** Avg knocks / game: <0.5 low · 0.5–2.5 normal · 2.5–5 high · ≥5 elite. */
 export const getAvgKnocksColor = (avgKnocks: string | number): string =>
     colorForHigherIsBetter(avgKnocks, 0.5, 2.5, 5);
@@ -108,34 +96,6 @@ export const getAvgPlacementColor = (avgPlacement: string | number): string => {
     if (val <= 9) return STAT_TIER_COLOR.high;
     if (val <= 14) return STAT_TIER_COLOR.normal;
     return STAT_TIER_COLOR.low;
-};
-
-/** Compact win-rate chip (map/legend breakdown badges). */
-export const getWinRateChipStyle = (winRate: string | number): {
-    color: string;
-    background: string;
-    border: string;
-} => {
-    const color = getWinRateColor(winRate);
-    if (color === STAT_TIER_COLOR.elite) {
-        return {
-            color,
-            background: 'rgba(255, 180, 84, 0.15)',
-            border: '1px solid rgba(255, 180, 84, 0.35)',
-        };
-    }
-    if (color === STAT_TIER_COLOR.high) {
-        return {
-            color,
-            background: 'rgba(45, 212, 191, 0.15)',
-            border: '1px solid rgba(45, 212, 191, 0.35)',
-        };
-    }
-    return {
-        color,
-        background: 'rgba(255,255,255,0.06)',
-        border: '1px solid var(--color-border)',
-    };
 };
 
 export type RankTierKey =
@@ -318,10 +278,7 @@ export const getMapConfig = (map?: string | null, matchTimeMs?: number | null, s
     if (!id) return UNKNOWN_MAP_CONFIG;
     const bg = globalThis.window?.overwolf?.windows?.getMainWindow() as { BG_MAP_DATA?: Record<string, MapConfig> } | undefined;
     const remoteData = bg?.BG_MAP_DATA;
-    const legacyName = mapName(id);
-    const remoteKey = remoteData && ([legacyName, id].find(key => Object.hasOwn(remoteData, key))
-        ?? Object.keys(remoteData).find(key => mapId(key) === id));
-    const config = (remoteKey ? remoteData?.[remoteKey] : undefined)
+    const config = (remoteData && Object.hasOwn(remoteData, id) ? remoteData[id] : undefined)
         ?? (Object.hasOwn(LOCAL_MAP_DATA, id) ? LOCAL_MAP_DATA[id] : UNKNOWN_MAP_CONFIG);
 
     if (config !== UNKNOWN_MAP_CONFIG && id === 'worlds-edge') {
@@ -354,42 +311,8 @@ export const isSamePlayer = (name1?: string | null, name2?: string | null): bool
     return clean(name1) === clean(name2);
 };
 
-/** Alphabetical teammate sort key — strips `[tag]` prefixes/suffixes, keeps nickname spacing. */
-export const getTeammateSortKey = (name: string): string =>
-    name.replace(/\[.*?\]/g, '').replace(/\s+/g, ' ').trim();
-
 /** Matches with missing/unknown legend are excluded from statistics aggregation. */
 export const isKnownLegend = (legend?: string | null): boolean => legendId(legend) !== null;
-
-/**
- * K/D death denominator for a match.
- * Prefers stored/event death count (each finisher / squad-elim death).
- * Legacy rows without `deaths` fall back to loss=1 / win=0.
- */
-export const getMatchDeaths = (match: {
-    deaths?: number | null;
-    placement?: number | string | null;
-    events?: Array<{ type?: string; victim?: string }> | null;
-    playerName?: string | null;
-}): number => {
-    if (typeof match.deaths === 'number' && Number.isFinite(match.deaths) && match.deaths >= 0) {
-        return match.deaths;
-    }
-
-    const playerName = match.playerName;
-    const events = match.events;
-    if (playerName && Array.isArray(events) && events.length > 0) {
-        let counted = 0;
-        for (const event of events) {
-            if (String(event?.type || '').toLowerCase() !== 'death') continue;
-            if (isSamePlayer(event.victim, playerName)) counted += 1;
-        }
-        return counted;
-    }
-
-    const placement = match.placement != null ? Number(match.placement) : NaN;
-    return placement === 1 ? 0 : 1;
-};
 
 export const getPlatformInfo = (hw?: number | string | null) => {
     if (hw === undefined || hw === null) {

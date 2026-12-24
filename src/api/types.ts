@@ -1,4 +1,7 @@
 import type { AccountStats } from '../types';
+import type { SplitPeak } from '../utils/splitPeaks';
+
+export type SplitPeaksResponse = { peaks: SplitPeak[] };
 
 export type MetaVersions = {
     seasons: number;

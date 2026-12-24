@@ -1,4 +1,5 @@
 import type { CSSProperties } from 'react';
+import { fs, radius } from '../theme';
 
 export const MATCH_PANEL_HEADER: CSSProperties = {
     flexShrink: 0,
@@ -12,7 +13,7 @@ export const MATCH_PANEL_HEADER: CSSProperties = {
     background: 'var(--color-bg-sub-header)',
     color: 'var(--color-text-muted)',
     fontWeight: 700,
-    fontSize: '11px',
+    fontSize: fs.label,
     textTransform: 'uppercase',
     letterSpacing: '0.4px',
 };
@@ -36,9 +37,9 @@ export const matchTimelineRowStyle = (overrides: CSSProperties = {}): CSSPropert
     minHeight: `${MATCH_TIMELINE_ROW_HEIGHT}px`,
     boxSizing: 'border-box',
     padding: '0 8px',
-    borderRadius: '4px',
+    borderRadius: radius.xs,
     width: '100%',
-    fontSize: '12px',
+    fontSize: fs.bodySm,
     ...overrides,
 });
 
@@ -47,7 +48,7 @@ export const matchTimelineTimeStyle: CSSProperties = {
     width: `${MATCH_TIMELINE_TIME_WIDTH}px`,
     minWidth: `${MATCH_TIMELINE_TIME_WIDTH}px`,
     color: 'var(--color-text-muted)',
-    fontSize: '11px',
+    fontSize: fs.label,
     fontWeight: 700,
     fontVariantNumeric: 'tabular-nums',
     lineHeight: 1,
@@ -67,9 +68,9 @@ export const matchPanelTabStyle = (active: boolean): CSSProperties => ({
     borderRight: '1px solid var(--color-border)',
     background: active ? 'var(--color-bg-main)' : 'transparent',
     color: active ? 'var(--color-text-primary)' : 'var(--color-text-muted)',
-    padding: '8px 10px',
+    padding: '8px 6px',
     height: '36px',
-    fontSize: '11px',
+    fontSize: fs.label,
     fontWeight: 700,
     textTransform: 'uppercase',
     letterSpacing: '0.4px',
@@ -80,5 +81,5 @@ export const matchPanelTabStyle = (active: boolean): CSSProperties => ({
     textOverflow: 'ellipsis',
     minWidth: 0,
     boxSizing: 'border-box',
-    boxShadow: active ? 'inset 0 -2px 0 var(--color-warning)' : 'none',
+    boxShadow: active ? 'inset 0 -2px 0 var(--color-accent)' : 'none',
 });

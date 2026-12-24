@@ -1,6 +1,6 @@
 import { mapImage } from './imagePaths';
 
-/** Map image and world-to-percent transform. Remote BG_MAP_DATA uses legacy image filenames. */
+/** Map image and world-to-percent transform. */
 export interface MapConfig {
     img: string | null;
     scale: number;

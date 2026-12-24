@@ -3,7 +3,7 @@ import { isSamePlayer } from './helpers';
 import { buildMapReplay, type ReplayRingSample } from './mapReplay';
 
 /**
- * Per-match numbers for the match detail "Details" tab. Every helper returns null when the
+ * Per-match numbers for the match panels. Every helper returns null when the
  * match was recorded without the signal it needs, so the UI can show "-" instead of a fake 0.
  */
 
@@ -12,31 +12,12 @@ const MAX_PATH_STEP_MS = 5000;
 /** Same as the replay: ring samples further apart than this are a hold, not a shrink. */
 const RING_INTERP_MAX_GAP_MS = 4500;
 
-/** Headshot hits / all damage hits, in %. Null for builds that did not count hits. */
-export const getHeadshotRate = (match: Match): number | null => {
-    const hits = match.damageHits;
-    if (typeof hits !== 'number' || hits <= 0) return null;
-    const headshots = Math.min(Number(match.headshots || 0), hits);
-    return Math.round((headshots / hits) * 100);
+/** Older builds stored zero even when ultimate usage was not recorded. GEP never reports Vantage's shots. */
+export const getUltimatesUsed = (match: Match): number | null => {
+    if (match.legend === 'vantage') return null;
+    if (Array.isArray(match.itemUses) && match.ultimatesUsed === 0) return 0;
+    return Number(match.ultimatesUsed) > 0 ? Number(match.ultimatesUsed) : null;
 };
-
-/** Damage per knockdown dealt. Null when the player knocked nobody (or knocks are unknown). */
-export const getDamagePerKnock = (match: Match): number | null => {
-    const knocks = Number(match.knocks || 0);
-    if (match.damage === null || knocks <= 0) return null;
-    return Math.round(Number(match.damage || 0) / knocks);
-};
-
-/** Grenade damage; null for builds older than 0.0.16 (field missing). */
-export const getGrenadeDamage = (match: Match): number | null =>
-    typeof match.grenadeDamage === 'number' ? match.grenadeDamage : null;
-
-/**
- * GEP has not been sending `ultimate_cooldown` (docs/RELEASE_NOTES.md v0.0.16), so a stored 0
- * almost always means "not collected". Only show a count once one was actually recorded.
- */
-export const getUltimatesUsed = (match: Match): number | null =>
-    Number(match.ultimatesUsed || 0) > 0 ? Number(match.ultimatesUsed) : null;
 
 const hasEvents = (match: Match) => Array.isArray(match.events) && match.events.length > 0;
 

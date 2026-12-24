@@ -6,7 +6,30 @@ type Bundles = Record<string, Record<string, unknown>>;
 
 /** Strings only the website shows; the shared packs do not carry them. English is the code's defaultValue. */
 const WEB_ONLY_STRINGS: Bundles = {
-    ko: { map: { replayFreeUsed: '오늘 무료 리플레이를 사용했어요 · 내일 다시 채워져요' } },
+    ko: {
+        webLock: {
+            replay: '매치 리플레이는 ApexTrace 앱에서 이용할 수 있습니다',
+            stats: 'ApexTrace 앱의 프리미엄에서 이용할 수 있습니다',
+        },
+    },
+    ja: {
+        webLock: {
+            replay: 'マッチリプレイはApexTraceアプリで利用できます',
+            stats: 'ApexTraceアプリのプレミアムで利用できます',
+        },
+    },
+    'zh-CN': {
+        webLock: {
+            replay: '比赛回放可在 ApexTrace 应用中使用',
+            stats: '可在 ApexTrace 应用的高级版中使用',
+        },
+    },
+    'zh-TW': {
+        webLock: {
+            replay: '對戰重播可在 ApexTrace 應用程式中使用',
+            stats: '可在 ApexTrace 應用程式的進階版中使用',
+        },
+    },
 };
 
 function readCache(): Bundles {

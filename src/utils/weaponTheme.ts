@@ -50,11 +50,6 @@ export function getWeaponDisplayName(rawName: string): string {
         .toUpperCase() || rawName;
 }
 
-export function weaponsMatchId(a: string, b: string): boolean {
-    const id = weaponId(a);
-    return id !== null && id === weaponId(b);
-}
-
 const darkenHex = (hex: string, factor: number): string => {
     const normalized = hex.replace('#', '');
     if (normalized.length !== 6) return hex;
