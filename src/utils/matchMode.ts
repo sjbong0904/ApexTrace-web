@@ -10,49 +10,61 @@ export function isUnknownModeFallback(mode?: string | null): boolean {
     return (mode ?? '').trim().toUpperCase() === UNKNOWN_MODE_FALLBACK;
 }
 
-export function isKnownPlayableMode(mode?: string | null): boolean {
-    const normalized = (mode ?? '').toLowerCase();
-    return normalized.includes('ranked') || normalized.includes('trio') || normalized.includes('duo');
+type CoreMode = 'BR' | 'RANKED' | 'TRIO' | 'DUO';
+export type HistoryTab = CoreMode | 'EVENT';
+
+/** Exact names only: a limited-time mode can have "trio" or "duo" in its name. */
+const CORE_MODE_PATTERNS: readonly [CoreMode, RegExp][] = [
+    ['RANKED', /^ranked( leagues| trios?| duos?)?$/],
+    ['TRIO', /^trios?$/],
+    ['DUO', /^duos?$/],
+    ['BR', /^(br|battle royale)$/],
+];
+
+function coreModeOf(mode?: string | null): CoreMode | null {
+    const normalized = (mode ?? '').trim().toLowerCase();
+    return CORE_MODE_PATTERNS.find(([, pattern]) => pattern.test(normalized))?.[0] ?? null;
 }
 
+/** Ranked and normal BR modes: the only ones in the "All" list and the statistics. */
 export function isSupportedMode(mode?: string | null): boolean {
-    return isKnownPlayableMode(mode) || isUnknownModeFallback(mode);
+    return coreModeOf(mode) !== null;
 }
 
-export function matchesHistoryTab(
-    mode: string | undefined,
-    tab: 'BR' | 'RANKED' | 'TRIO' | 'DUO',
-): boolean {
-    if (isUnknownModeFallback(mode)) return tab === 'BR';
+/** Limited-time and unrecognized modes. A new mode lands here without an app update. */
+export function isEventMode(mode?: string | null): boolean {
+    return !isSupportedMode(mode) && !isMissingGameMode(mode) && !/firing|training/i.test(mode ?? '');
+}
 
-    const normalized = (mode ?? '').toLowerCase();
-    if (tab === 'BR') return isKnownPlayableMode(mode);
-    if (tab === 'RANKED') return normalized.includes('ranked');
-    if (tab === 'TRIO') return normalized.includes('trio') && !normalized.includes('ranked');
-    if (tab === 'DUO') return normalized.includes('duo') && !normalized.includes('ranked');
-    return false;
+export function matchesHistoryTab(mode: string | undefined, tab: HistoryTab): boolean {
+    if (tab === 'EVENT') return isEventMode(mode);
+    return tab === 'BR' ? isSupportedMode(mode) : coreModeOf(mode) === tab;
 }
 
 export function matchesStatisticsMode(
     mode: string | undefined,
     selectedMode: 'ALL' | 'RANKED' | 'TRIO' | 'DUO',
 ): boolean {
-    if (!isSupportedMode(mode)) return false;
-    if (selectedMode === 'ALL') return true;
-    return matchesHistoryTab(mode, selectedMode);
+    return matchesHistoryTab(mode, selectedMode === 'ALL' ? 'BR' : selectedMode);
 }
 
 export function getModeColor(mode?: string | null): string {
-    const normalized = (mode ?? '').toLowerCase();
-    if (isUnknownModeFallback(mode)) return 'var(--color-mode-other)';
-    if (normalized.includes('ranked')) return 'var(--color-mode-ranked)';
-    if (normalized.includes('trio')) return 'var(--color-mode-trio)';
-    if (normalized.includes('duo')) return 'var(--color-mode-duo)';
+    const coreMode = coreModeOf(mode);
+    if (coreMode === 'RANKED') return 'var(--color-mode-ranked)';
+    if (coreMode === 'TRIO') return 'var(--color-mode-trio)';
+    if (coreMode === 'DUO') return 'var(--color-mode-duo)';
     return 'var(--color-mode-other)';
+}
+
+/** A mode GEP has no name for is saved as its raw token: `PL_BRAND_NEW` → `Brand New`. */
+function readableModeName(mode: string): string {
+    if (!/^[A-Z0-9]+(_[A-Z0-9]+)+$/.test(mode)) return mode;
+    return mode.replace(/^(PL|GAME_MODE)_/, '').toLowerCase()
+        .replace(/_/g, ' ').replace(/\b[a-z]/g, (letter) => letter.toUpperCase());
 }
 
 export function getModeDisplayLabel(mode?: string | null): string {
     if (isUnknownModeFallback(mode)) return UNKNOWN_MODE_FALLBACK;
     if (isMissingGameMode(mode)) return 'Unknown';
-    return mode ?? 'Unknown';
+    return readableModeName(mode ?? 'Unknown');
 }

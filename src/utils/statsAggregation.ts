@@ -1,8 +1,8 @@
 import type { MatchHistory } from './match';
 import { hasUsableMatchStats } from './match';
-import { toGameElapsedMs, getMatchDeaths } from './helpers';
-import { legendId, legendName, mapId, mapName, weaponId } from './gameIds';
-import { formatHoldDuration, formatUsageGames, resolveWeaponCombatForMatch, resolveWeaponThreatsForMatch, computePairedPartnerCombatWhileSelected } from './weaponMatchStats';
+import { toGameElapsedMs } from './helpers';
+import { isThrowable, legendId, legendName, mapId, mapName } from './gameIds';
+import { formatHoldDuration, formatUsageGames, normalizeWeaponCombat } from './weaponMatchStats';
 import { getWeaponDisplayName } from './weaponTheme';
 import type { WeaponCombatEntry, WeaponCombatMap } from '../types';
 
@@ -40,8 +40,6 @@ export const hybridRankScore = (volume: number, kd: number, priorVolume = 30): n
 export const LEGEND_RANK_PRIOR_GAMES = 12;
 /** Games prior for weapon ranking (~a dozen matches before full weight). */
 export const WEAPON_RANK_PRIOR_GAMES = 12;
-/** @deprecated Prefer WEAPON_RANK_PRIOR_GAMES — kept for any external imports. */
-export const WEAPON_RANK_PRIOR_MINUTES = 45;
 
 const compareWinRateDesc = (a: string, b: string, aHas = true, bHas = true): number => {
     if (aHas !== bHas) return aHas ? -1 : 1;
@@ -85,7 +83,7 @@ export const aggregateLegendStatsForMatches = (matches: MatchHistory[]): Aggrega
         entry.games++;
         entry.kills += m.kills || 0;
         entry.assists += m.assists || 0;
-        entry.deaths += getMatchDeaths(m);
+        entry.deaths += m.deaths;
         entry.damage += m.damage || 0;
         entry.placement += getMatchPlacement(m);
         if (isWin) entry.wins++;
@@ -138,38 +136,6 @@ export type AggregatedWeaponStat = {
     rankScore: number;
 };
 
-export type AggregatedThreatWeaponStat = {
-    id: string;
-    name: string;
-    /** Deaths against local player credited to this weapon (knockdown-preferring). */
-    kills: number;
-    /** Times local player was knocked by this weapon. */
-    knockdowns: number;
-};
-
-export type AggregatedWeaponPairStat = {
-    id: string;
-    name: string;
-    games: number;
-    winRate: string;
-    avgPlacement: string;
-    kd: number | null;
-    kda: number | null;
-    hasKd: boolean;
-    hasWinRate: boolean;
-};
-
-export type AggregatedWeaponLegendStat = {
-    id: string;
-    name: string;
-    games: number;
-    winRate: string;
-    avgPlacement: string;
-    kd: number | null;
-    kda: number | null;
-    hasKd: boolean;
-};
-
 /** Weapon K/D — N/A when no attributed deaths. */
 export const weaponRatioFromTotals = (
     kills: number,
@@ -184,17 +150,11 @@ export const weaponRatioFromTotals = (
     };
 };
 
-const resolveCombatMap = (m: MatchHistory): WeaponCombatMap =>
-    resolveWeaponCombatForMatch(m as MatchHistory & {
-        startTime?: number;
-        endTime?: number;
-        playerName?: string;
-        weaponTimeline?: unknown;
-    });
-
-const findCombatEntry = (combat: WeaponCombatMap, rawWeapon: string) => {
-    const id = weaponId(rawWeapon);
-    return id && Object.hasOwn(combat, id) ? combat[id] : null;
+/** Guns only: rankings, pairs and comparisons here are built on K/D, which throwables do not have. */
+const resolveCombatMap = (m: MatchHistory): WeaponCombatMap => {
+    const combat = normalizeWeaponCombat(m.weaponCombat);
+    if (!Object.keys(combat).some(isThrowable)) return combat;
+    return Object.fromEntries(Object.entries(combat).filter(([id]) => !isThrowable(id)));
 };
 
 /** True when the weapon earned combat credit — not mere swap/hold time. */
@@ -204,16 +164,6 @@ const weaponHasMatchCredit = (entry: WeaponCombatEntry | null | undefined): bool
         || (entry.kills || 0) > 0
         || (entry.assists || 0) > 0;
 };
-
-const weaponUsedInCombat = (combat: WeaponCombatMap, weaponId: string): boolean => {
-    return weaponHasMatchCredit(findCombatEntry(combat, weaponId));
-};
-
-export const filterMatchesForWeapon = (matches: MatchHistory[], weaponId: string): MatchHistory[] =>
-    matches.filter(m => {
-        if (!hasUsableMatchStats(m)) return false;
-        return weaponUsedInCombat(resolveCombatMap(m), weaponId);
-    });
 
 export const aggregateWeaponStatsForMatches = (matches: MatchHistory[]): AggregatedWeaponStat[] => {
     const map: Record<string, {
@@ -299,168 +249,6 @@ export const aggregateWeaponStatsForMatches = (matches: MatchHistory[]): Aggrega
     });
 };
 
-export const aggregateThreatWeaponStatsForMatches = (matches: MatchHistory[]): AggregatedThreatWeaponStat[] => {
-    const map: Record<string, { kills: number; knockdowns: number }> = {};
-
-    matches.forEach(m => {
-        if (!hasUsableMatchStats(m)) return;
-        const threats = resolveWeaponThreatsForMatch(m as MatchHistory & {
-            playerName?: string;
-            events?: unknown;
-            weaponThreats?: unknown;
-        });
-        Object.entries(threats).forEach(([rawWeapon, entry]) => {
-            const id = weaponId(rawWeapon);
-            if (!id) return;
-            if (!map[id]) map[id] = { kills: 0, knockdowns: 0 };
-            map[id].kills += entry.kills || 0;
-            map[id].knockdowns += entry.knockdowns || 0;
-        });
-    });
-
-    return Object.entries(map)
-        .map(([id, v]) => ({
-            id,
-            name: getWeaponDisplayName(id),
-            kills: v.kills,
-            knockdowns: v.knockdowns,
-        }))
-        .filter(w => w.kills > 0 || w.knockdowns > 0)
-        .sort((a, b) => {
-            if (b.kills !== a.kills) return b.kills - a.kills;
-            if (b.knockdowns !== a.knockdowns) return b.knockdowns - a.knockdowns;
-            return a.id.localeCompare(b.id);
-        });
-};
-
-/**
- * Partner weapons held in the other slot at the same time as `weaponId`.
- * K/D/A are the partner's combat only during those simultaneous windows.
- */
-export const aggregatePairedWeaponsForWeapon = (
-    matches: MatchHistory[],
-    weaponId: string,
-): AggregatedWeaponPairStat[] => {
-    const map: Record<string, {
-        games: number;
-        wins: number;
-        placement: number;
-        kills: number;
-        assists: number;
-        deaths: number;
-        qualifyGames: number;
-    }> = {};
-
-    matches.forEach(m => {
-        if (!hasUsableMatchStats(m)) return;
-        if (!weaponUsedInCombat(resolveCombatMap(m), weaponId)) return;
-
-        const isWin = m.placement === 1;
-        const matchPlacement = getMatchPlacement(m);
-        const paired = computePairedPartnerCombatWhileSelected(m, weaponId);
-
-        Object.entries(paired).forEach(([partnerId, stat]) => {
-            if (!(stat.overlapMs > 0)) return;
-            // Same rule as weapon match counts: ignore swap-only co-holds with no credit.
-            if (!(stat.qualify || stat.kills > 0 || stat.assists > 0 || stat.deaths > 0)) return;
-
-            if (!map[partnerId]) {
-                map[partnerId] = { games: 0, wins: 0, placement: 0, kills: 0, assists: 0, deaths: 0, qualifyGames: 0 };
-            }
-            const row = map[partnerId];
-            row.games += 1;
-            row.kills += stat.kills || 0;
-            row.assists += stat.assists || 0;
-            row.deaths += stat.deaths || 0;
-            // Match outcome while this pairing had combat credit.
-            row.qualifyGames += 1;
-            row.placement += matchPlacement;
-            if (isWin) row.wins += 1;
-        });
-    });
-
-    return Object.entries(map)
-        .map(([id, v]) => {
-            const hasWinRate = v.qualifyGames > 0;
-            const { kd, kda, hasKd } = weaponRatioFromTotals(v.kills, v.assists, v.deaths);
-            return {
-                id,
-                name: getWeaponDisplayName(id),
-                games: v.games,
-                winRate: hasWinRate ? ((v.wins / v.qualifyGames) * 100).toFixed(1) : '-',
-                avgPlacement: hasWinRate ? formatAvgPlacement(v.placement, v.qualifyGames) : '-',
-                kd,
-                kda,
-                hasKd,
-                hasWinRate,
-            };
-        })
-        .sort((a, b) => {
-            if (b.games !== a.games) return b.games - a.games;
-            const ak = a.kd ?? -1;
-            const bk = b.kd ?? -1;
-            if (bk !== ak) return bk - ak;
-            return a.id.localeCompare(b.id);
-        });
-};
-
-/** Legends used while playing with `weaponId`. */
-export const aggregateLegendsForWeapon = (
-    matches: MatchHistory[],
-    weaponId: string,
-): AggregatedWeaponLegendStat[] => {
-    const map: Record<string, {
-        games: number;
-        wins: number;
-        placement: number;
-        kills: number;
-        assists: number;
-        deaths: number;
-    }> = {};
-
-    matches.forEach(m => {
-        if (!hasUsableMatchStats(m)) return;
-        const legend = legendId(m.legend);
-        if (!legend) return;
-        const combat = resolveCombatMap(m);
-        const entry = findCombatEntry(combat, weaponId);
-        if (!entry || !weaponUsedInCombat(combat, weaponId)) return;
-
-        if (!map[legend]) {
-            map[legend] = { games: 0, wins: 0, placement: 0, kills: 0, assists: 0, deaths: 0 };
-        }
-        const row = map[legend];
-        row.games += 1;
-        row.placement += getMatchPlacement(m);
-        row.kills += entry.kills || 0;
-        row.assists += entry.assists || 0;
-        row.deaths += entry.deaths || 0;
-        if (m.placement === 1) row.wins += 1;
-    });
-
-    return Object.entries(map)
-        .map(([id, v]) => {
-            const { kd, kda, hasKd } = weaponRatioFromTotals(v.kills, v.assists, v.deaths);
-            return {
-                id,
-                name: legendName(id),
-                games: v.games,
-                winRate: ((v.wins / v.games) * 100).toFixed(1),
-                avgPlacement: formatAvgPlacement(v.placement, v.games),
-                kd,
-                kda,
-                hasKd,
-            };
-        })
-        .sort((a, b) => {
-            if (b.games !== a.games) return b.games - a.games;
-            const ak = a.kd ?? -1;
-            const bk = b.kd ?? -1;
-            if (bk !== ak) return bk - ak;
-            return a.id.localeCompare(b.id);
-        });
-};
-
 export const aggregateMapStatsForMatches = (matches: MatchHistory[]) => {
     const map: Record<string, {
         games: number;
@@ -482,7 +270,7 @@ export const aggregateMapStatsForMatches = (matches: MatchHistory[]) => {
         entry.games++;
         entry.kills += m.kills || 0;
         entry.assists += m.assists || 0;
-        entry.deaths += getMatchDeaths(m);
+        entry.deaths += m.deaths;
         entry.damage += m.damage || 0;
         entry.placement += getMatchPlacement(m);
         if (m.placement === 1) entry.wins++;
@@ -521,7 +309,7 @@ export const calculateStats = (matches: MatchHistory[]) => {
     const totalAssists = usable.reduce((sum, m) => sum + (m.assists || 0), 0);
     const totalWins = usable.filter(m => m.placement === 1).length;
     const totalTop5 = usable.filter(m => getMatchPlacement(m) <= 5).length;
-    const totalDeaths = usable.reduce((sum, m) => sum + getMatchDeaths(m), 0);
+    const totalDeaths = usable.reduce((sum, m) => sum + m.deaths, 0);
     const totalTime = usable.reduce(
         // Number(): a missing startTime stays NaN, as before.
         (sum, m) => sum + toGameElapsedMs((m.endTime || Date.now()) - Number(m.startTime)),
@@ -532,8 +320,8 @@ export const calculateStats = (matches: MatchHistory[]) => {
     const totalsquadKills = usable.reduce((sum, m) => sum + (m.squadKills || 0), 0);
     const topLegend = aggregateLegendStatsForMatches(usable)[0];
     const topWeapon = aggregateWeaponStatsForMatches(usable)[0];
-    // Kill contribution only over matches that recorded squad kills — a missing squadKills (legacy
-    // capture / 0 team kills) used to fall back to the player's own kills and pin this at 100%.
+    // Kill contribution only over matches that recorded squad kills — 0 means it was not
+    // recorded, and counting the player's own kills instead would pin this at 100%.
     let contribNumerator = 0;
     let contribDenominator = 0;
     for (const m of usable) {
@@ -544,7 +332,7 @@ export const calculateStats = (matches: MatchHistory[]) => {
         contribDenominator += Math.max(squad, kills);
     }
     const contributionRate = contribDenominator > 0 ? (contribNumerator / contribDenominator) * 100 : null;
-    // Knocks: only matches that recorded them (null = untrusted/legacy capture).
+    // Knocks: only matches that recorded them (null = untrusted stats).
     const knockMatches = usable.filter((m) => m.knocks != null);
     const totalKnocks = knockMatches.reduce((sum, m) => sum + (m.knocks || 0), 0);
     const knockMatchKills = knockMatches.reduce((sum, m) => sum + (m.kills || 0), 0);

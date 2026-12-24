@@ -1,34 +1,49 @@
 export interface ThemeColors {
   // Backgrounds (darkest → lightest)
-  bgDeep:        string; // #111 – deepest wells (tooltips, legend bg)
-  bgNav:         string; // #000 – nav rail
-  bgTopBar:      string; // #101010 – top bar
-  bgPanel:       string; // #181818 – side panels
-  bgSubHeader:   string; // #1a1a1a – sub-headers, accordion inner
-  bgTableHeader: string; // #202020 – table heads, stripe alternates
-  bgMain:        string; // #1e1e1e – main content area
-  bgCard:        string; // #252525 – cards
-  bgCardHover:   string; // #2a2a2a – card hover / pressed
-  bgInput:       string; // #2a2a2a – inputs
+  bgDeep:        string; // deepest wells (tooltips, legend bg)
+  bgWell:        string;
+  bgNav:         string; // nav rail
+  bgTopBar:      string; // top bar
+  bgPanel:       string; // side panels
+  bgSubHeader:   string; // sub-headers, accordion inner
+  bgTableHeader: string; // table heads, stripe alternates
+  bgMain:        string; // main content area
+  bgCard:        string; // cards
+  bgCardHover:   string; // card hover / pressed
+  bgInput:       string; // inputs
 
   // Borders
-  border:       string; // #333
-  borderLight:  string; // #444
+  border:       string;
+  borderLight:  string;
 
   // Text (lightest → darkest)
   textPrimary:   string; // #fff
   textSecondary: string; // #eee
   textDim:       string; // #ccc – slightly dimmed labels
-  textMuted:     string; // #888
+  textMuted:     string;
   textSubtle:    string; // #555 – between muted and faint
   textFaint:     string; // #666
 
-  // Accent (brand red)
+  // Accent
   accent:      string;
   accentHover: string;
   accentDark:  string;
+  onAccent:    string;
+
+  placeFirstBg:   string;
+  placeFirstText: string;
+  placeTopBg:     string;
+  placeTopText:   string;
+  placeTopLine:   string;
+  placeMidBg:     string;
+  placeMidText:   string;
+  placeMidLine:   string;
+  placeLowBg:     string;
+  placeLowText:   string;
 
   // Semantic
+  compareUp:    string;
+  compareDown:  string;
   success:      string;
   successDark:  string;
   warning:      string;
@@ -50,52 +65,70 @@ export interface ThemeColors {
   // Playstyle badge (gradient cards — always light text on colorful bg)
   playstyleText:       string;
   playstyleLabel:      string;
-  playstyleIcon:       string;
   playstyleTextShadow: string;
+
+  // UI phase 3 (docs/DESIGN-TOKENS.md §5.1)
+  textOnColor:       string; // text on colored / image backgrounds (white in every theme)
+  overlay:           string; // backdrop behind modal dialogs
+  surfaceTint:       string; // faint fill inside cards (chart wells)
+  surfaceTintRaised: string; // slightly stronger fill (summary tiles)
 }
 
 export interface Theme {
-  id: 'dark' | 'light';
-  name: string;
+  id: string;
   colors: ThemeColors;
 }
 
 // ── Dark ──────────────────────────────────────────────────────────────────
 export const darkTheme: Theme = {
   id: 'dark',
-  name: '다크',
   colors: {
     bgDeep:        '#0f0f10',
+    bgWell:        '#0f0f10',
     bgNav:         '#0f0f10',
     bgTopBar:      '#0f0f10',
-    bgPanel:       '#141415',
-    bgSubHeader:   '#141415',
-    bgTableHeader: '#19191b',
+    bgPanel:       '#171718',
+    bgSubHeader:   '#1c1c1e',
+    bgTableHeader: '#202022',
     bgMain:        '#141415',
     bgCard:        '#19191b',
     bgCardHover:   '#232325',
     bgInput:       '#232325',
 
     border:      '#28282c',
-    borderLight: '#36363b',
+    borderLight: '#3a3a40',
 
-    textPrimary:   '#ededed',
-    textSecondary: '#d4d4d8',
-    textDim:       '#b4b4b9',
+    textPrimary:   '#ffffff',
+    textSecondary: '#eeeeee',
+    textDim:       '#cccccc',
     // Muted ≥ 4.5:1 on bgCard (small 9–10px labels use it); faint ≥ 3.5:1 for secondary hints.
-    textMuted:     '#8e8e94',
-    textSubtle:    '#4a4a50',
-    textFaint:     '#75757c',
+    textMuted:     '#97979e',
+    textSubtle:    '#555555',
+    textFaint:     '#7c7c7c',
 
-    accent:      '#e8513f',
-    accentHover: '#ff6a55',
-    accentDark:  '#c93a28',
+    accent:      '#ec6948',
+    accentHover: '#f58266',
+    accentDark:  '#d4563a',
+    onAccent:    '#210a05',
 
+    placeFirstBg:   '#ffb454',
+    placeFirstText: '#1f1504',
+    placeTopBg:     '#1d3b37',
+    placeTopText:   '#8ff0dd',
+    placeTopLine:   '#48d9bd',
+    placeMidBg:     '#2f2f33',
+    placeMidText:   '#e4e4e7',
+    placeMidLine:   '#85858d',
+    placeLowBg:     '#232326',
+    placeLowText:   '#9b9ba2',
+
+    compareUp:    '#72b896',
+    compareDown:  '#d98b8d',
     success:      '#4cc38a',
-    successDark:  '#3aa874',
+    successDark:  '#27ae60',
     warning:      '#e67e22',
     warningHover: '#d35400',
-    danger:       '#e5484d',
+    danger:       '#ef6a6e',
 
     modeRanked: '#d97aff',
     modeTrio:   '#509df5',
@@ -109,62 +142,11 @@ export const darkTheme: Theme = {
 
     playstyleText:       '#ffffff',
     playstyleLabel:      'rgba(255, 255, 255, 0.75)',
-    playstyleIcon:       'rgba(255, 255, 255, 0.6)',
     playstyleTextShadow: '0 2px 4px rgba(0, 0, 0, 0.45)',
+
+    textOnColor:       '#ffffff',
+    overlay:           'rgba(0, 0, 0, 0.78)',
+    surfaceTint:       'rgba(255, 255, 255, 0.02)',
+    surfaceTintRaised: 'rgba(255, 255, 255, 0.03)',
   },
 };
-
-// ── Light (warm neutral — paper-like surfaces, soft contrast) ───────────────
-export const lightTheme: Theme = {
-  id: 'light',
-  name: '라이트',
-  colors: {
-    bgDeep:        '#e9e9eb',
-    bgNav:         '#ffffff',
-    bgTopBar:      '#ffffff',
-    bgPanel:       '#fafafa',
-    bgSubHeader:   '#fafafa',
-    bgTableHeader: '#f4f4f5',
-    bgMain:        '#fafafa',
-    bgCard:        '#ffffff',
-    bgCardHover:   '#f4f4f5',
-    bgInput:       '#ffffff',
-
-    border:      '#e4e4e7',
-    borderLight: '#d4d4d8',
-
-    textPrimary:   '#171717',
-    textSecondary: '#262626',
-    textDim:       '#404040',
-    textMuted:     '#5f5f66',
-    textSubtle:    '#a1a1aa',
-    textFaint:     '#71717a',
-
-    accent:      '#d23f2d',
-    accentHover: '#e8513f',
-    accentDark:  '#b8382b',
-
-    success:      '#1a8f4e',
-    successDark:  '#157a43',
-    warning:      '#c2780a',
-    warningHover: '#a36408',
-    danger:       '#d64537',
-
-    modeRanked: '#7c3aed',
-    modeTrio:   '#1d6fd4',
-    modeDuo:    '#d4610a',
-    modeOther:  '#c0266a',
-
-    rankFirst: '#d97706',
-    rankTop5:  '#0f766e',
-    rankMid:   '#736e68',
-    rankOther: '#a8a29e',
-
-    playstyleText:       '#ffffff',
-    playstyleLabel:      'rgba(255, 255, 255, 0.85)',
-    playstyleIcon:       'rgba(255, 255, 255, 0.7)',
-    playstyleTextShadow: '0 1px 3px rgba(0, 0, 0, 0.35)',
-  },
-};
-
-export const ALL_THEMES: Theme[] = [darkTheme, lightTheme];

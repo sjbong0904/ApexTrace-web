@@ -264,6 +264,8 @@ export function classifyPlaystyle(base: PlaystyleBase, signals: PlaystyleSignals
     return 'npc';
 }
 
+export const PLAYSTYLE_ICON_VIEW_BOX = '0 0 64 64';
+
 export type PlaystyleTier = 's' | 'a' | 'b' | 'c' | 'd' | 'e';
 export interface PlaystyleVisual { tier: PlaystyleTier; background: string; glow: string }
 export const PLAYSTYLE_VISUALS: Record<PlaystyleKey, PlaystyleVisual> = {

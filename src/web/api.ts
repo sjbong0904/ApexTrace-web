@@ -1,5 +1,6 @@
 import { apiGet } from '../api/client';
 import type { PlayerResponse } from '../api/types';
+import type { AccountStats } from '../types';
 import { getMeta } from '../storage/metaStore';
 import { fetchPlayer } from '../storage/playerStore';
 import { legendId } from '../utils/gameIds';
@@ -25,7 +26,10 @@ export interface PlayerProfile {
     rankName?: string;
     rankScore?: number;
     legend?: string | null;
-    avatar?: string | null;
+    role?: string;
+    currentXp: number | null;
+    neededXp: number | null;
+    account: AccountStats | null;
     seasonIds: number[];
     /** This is the stored copy; a call without `shouldDefer` has newer values. */
     isPending: boolean;
@@ -65,6 +69,20 @@ export const searchCandidates = async (query: string): Promise<SearchCandidate[]
     }));
 };
 
+function toAccountStats({ uid, accountStats: stats }: PlayerResponse): AccountStats | null {
+    if (!stats) return null;
+    return {
+        uid,
+        gep_season: stats.brRankedLatest?.season ?? null,
+        career: stats.career,
+        br_ranked_latest: stats.brRankedLatest,
+        br_unranked_latest: stats.brUnrankedLatest,
+        br_ranked_history: stats.brRankedHistory,
+        br_unranked_history: stats.brUnrankedHistory,
+        captured_at: new Date(stats.updatedAt).toISOString(),
+    };
+}
+
 /** Null when the server does not know the player. */
 export const fetchPlayerProfile = async (uid: string, shouldDefer: boolean): Promise<PlayerProfile | null> => {
     const player = await fetchPlayer(uid, shouldDefer);
@@ -78,7 +96,10 @@ export const fetchPlayerProfile = async (uid: string, shouldDefer: boolean): Pro
         rankName: profile ? rankLabel(profile) : undefined,
         rankScore: profile?.rankScore ?? undefined,
         legend: profile?.legend ? legendId(profile.legend) : undefined,
-        avatar: profile?.avatar,
+        role: profile?.role ?? undefined,
+        currentXp: profile?.currentXp ?? null,
+        neededXp: profile?.neededXp ?? null,
+        account: toAccountStats(player),
         seasonIds,
         isPending: player.als === 'pending',
     };

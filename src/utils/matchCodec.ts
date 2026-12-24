@@ -77,7 +77,7 @@ type RawRow = {
     kills: number | null;
     assists: number | null;
     knocks: number | null;
-    deaths: number | null;
+    deaths: number;
     damage: number | null;
     damage_hits: number | null;
     grenade_damage: number;

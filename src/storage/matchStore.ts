@@ -3,7 +3,7 @@ import type { MatchPage } from '../api/types';
 import type { Match } from '../types';
 import { decodeMatchDetail, decodeMatchRow, type CodeTable } from '../utils/matchCodec';
 import { mergeStoredDetail } from '../utils/matchDetail';
-import { isSupportedMode } from '../utils/matchMode';
+import { isEventMode, isSupportedMode } from '../utils/matchMode';
 import { normalizeMatchForFrontend } from '../utils/matchNormalizer';
 import { committed, openDb, readValue, resultOf, STORES, writeValue } from './db';
 import { cachedCodes, ensureCodes, refreshCodes } from './metaStore';
@@ -122,7 +122,7 @@ async function toMatches(records: StoredRow[]): Promise<Match[]> {
     const table = trackingTable((await cachedCodes()).codes);
     return records.flatMap((record) => {
         const match = summary(record, table);
-        return match && isSupportedMode(match.mode) ? [match] : [];
+        return match && (isSupportedMode(match.mode) || isEventMode(match.mode)) ? [match] : [];
     });
 }
 
@@ -134,8 +134,7 @@ export async function readMatches(uid: string, range: MatchRange): Promise<Match
     return toMatches(records.reverse());
 }
 
-/** Newest stored matches whatever the season. */
-export async function readRecentMatches(uid: string, limit: number): Promise<Match[]> {
+async function readNewest(uid: string, limit: number): Promise<{ matches: Match[]; isAll: boolean }> {
     const store = (await openDb()).transaction(STORES.rows).objectStore(STORES.rows);
     const records: StoredRow[] = [];
     const request = store.index('startTime')
@@ -149,7 +148,17 @@ export async function readRecentMatches(uid: string, limit: number): Promise<Mat
             else resolve();
         };
     });
-    return toMatches(records);
+    return { matches: await toMatches(records), isAll: records.length < limit };
+}
+
+/** Newest stored matches whatever the season, without event modes. */
+export async function readRecentMatches(uid: string, limit: number): Promise<Match[]> {
+    // Reading more rows than needed keeps the count up after a run of event matches.
+    for (let readLimit = limit; ; readLimit *= 4) {
+        const newest = await readNewest(uid, readLimit);
+        const matches = newest.matches.filter((match) => isSupportedMode(match.mode));
+        if (matches.length >= limit || newest.isAll) return matches.slice(0, limit);
+    }
 }
 
 function mergeRawDetail(match: Match, raw: unknown, codes: CodeTable): Match {

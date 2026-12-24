@@ -1,11 +1,22 @@
 import { useEffect, useRef, useState } from 'react';
 import { readMatches, readRecentMatches, syncMatches, type MatchRange } from '../storage/matchStore';
 import type { Match } from '../types';
+import { isEventMode } from '../utils/matchMode';
 import { findSeasonGroup, groupSeasons } from '../utils/seasonGroups';
 import { resolveSeasonEndMs, type SeasonBoundary } from '../utils/seasons';
 
-export type SeasonMatches = { matches: Match[]; isSettled: boolean };
+/** `matches` feeds every statistic; `eventMatches` is only for the event tab. */
+type MatchGroups = { matches: Match[]; eventMatches: Match[] };
+export type SeasonMatches = MatchGroups & { isSettled: boolean };
 const NO_MATCHES: Match[] = [];
+const NO_GROUPS: MatchGroups = { matches: NO_MATCHES, eventMatches: NO_MATCHES };
+
+function splitEventMatches(all: Match[]): MatchGroups {
+    return {
+        matches: all.filter((match) => !isEventMode(match.mode)),
+        eventMatches: all.filter((match) => isEventMode(match.mode)),
+    };
+}
 
 /** One range per split: the selected split, or every started split of its season. */
 export function rangesFor(seasons: SeasonBoundary[], seasonId: number, wholeSeason: boolean): MatchRange[] {
@@ -26,25 +37,25 @@ export function loadSeasonMatches(
     publish: (value: SeasonMatches) => void,
 ): () => void {
     let isCancelled = false;
-    const read = async () => (await Promise.all(ranges.map((range) => readMatches(uid, range))))
-        .flat().sort((a, b) => b.startTime - a.startTime);
-    let matches: Match[] = NO_MATCHES;
+    const read = async () => splitEventMatches((await Promise.all(ranges.map((range) => readMatches(uid, range))))
+        .flat().sort((a, b) => b.startTime - a.startTime));
+    let groups = NO_GROUPS;
     const run = async () => {
-        matches = await read();
+        groups = await read();
         if (isCancelled) return;
-        publish({ matches, isSettled: false });
+        publish({ ...groups, isSettled: false });
         const results = await Promise.allSettled(ranges.map((range) => syncMatches(uid, range, { force })));
         for (const result of results) {
             if (result.status === 'rejected') console.warn('Match sync failed, keeping stored matches', result.reason);
         }
         if (isCancelled) return;
         // A failed later page can still have saved earlier ones.
-        if (results.some((result) => result.status === 'rejected' || result.value.changed)) matches = await read();
-        if (!isCancelled) publish({ matches, isSettled: true });
+        if (results.some((result) => result.status === 'rejected' || result.value.changed)) groups = await read();
+        if (!isCancelled) publish({ ...groups, isSettled: true });
     };
     run().catch((error: unknown) => {
         console.error('Reading stored matches failed', error);
-        if (!isCancelled) publish({ matches, isSettled: true });
+        if (!isCancelled) publish({ ...groups, isSettled: true });
     });
     return () => { isCancelled = true; };
 }
@@ -52,12 +63,13 @@ export function loadSeasonMatches(
 /** Stored matches of the selected ranges; a new refreshToken forces a sync. */
 export function useSeasonMatches(uid: string | null, ranges: MatchRange[], refreshToken: number): {
     matches: Match[];
+    eventMatches: Match[];
     isLoading: boolean;
     hasLoaded: boolean;
 } {
     const key = uid && ranges.length > 0 ? `${uid}|${ranges.map((r) => `${r.from}:${r.to ?? ''}`).join()}` : null;
     const [loaded, setLoaded] = useState<SeasonMatches & { key: string | null }>(
-        { key: null, matches: NO_MATCHES, isSettled: false },
+        { key: null, ...NO_GROUPS, isSettled: false },
     );
     const lastToken = useRef(refreshToken);
 
@@ -70,9 +82,9 @@ export function useSeasonMatches(uid: string | null, ranges: MatchRange[], refre
     }, [uid, key, refreshToken]);
 
     const current = key !== null && loaded.key === key ? loaded : null;
-    const matches = current?.matches ?? NO_MATCHES;
-    const hasLoaded = !!current && (current.isSettled || matches.length > 0);
-    return { matches, hasLoaded, isLoading: !!uid && !hasLoaded };
+    const { matches, eventMatches } = current ?? NO_GROUPS;
+    const hasLoaded = !!current && (current.isSettled || matches.length > 0 || eventMatches.length > 0);
+    return { matches, eventMatches, hasLoaded, isLoading: !!uid && !hasLoaded };
 }
 
 const RECENT_MATCHES = 20;

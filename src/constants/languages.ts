@@ -3,8 +3,8 @@ export const APP_LANGUAGES = [
     { code: 'en', label: 'English' },
     { code: 'ja', label: '日本語' },
     { code: 'ko', label: '한국어' },
-    { code: 'zh-CN', label: '简体中文（中国大陆）' },
-    { code: 'zh-TW', label: '繁體中文（台灣）' },
+    { code: 'zh-CN', label: '简体中文' },
+    { code: 'zh-TW', label: '繁體中文' },
 ] as const;
 
 export type AppLanguageCode = (typeof APP_LANGUAGES)[number]['code'];

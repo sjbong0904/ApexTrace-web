@@ -9,6 +9,7 @@
 export const c = {
   // Backgrounds
   bgDeep:        'var(--color-bg-deep)',
+  bgWell:        'var(--color-bg-well)',
   bgNav:         'var(--color-bg-nav)',
   bgTopBar:      'var(--color-bg-top-bar)',
   bgPanel:       'var(--color-bg-panel)',
@@ -35,8 +36,22 @@ export const c = {
   accent:      'var(--color-accent)',
   accentHover: 'var(--color-accent-hover)',
   accentDark:  'var(--color-accent-dark)',
+  onAccent:    'var(--color-on-accent)',
+
+  placeFirstBg:   'var(--color-place-first-bg)',
+  placeFirstText: 'var(--color-place-first-text)',
+  placeTopBg:     'var(--color-place-top-bg)',
+  placeTopText:   'var(--color-place-top-text)',
+  placeTopLine:   'var(--color-place-top-line)',
+  placeMidBg:     'var(--color-place-mid-bg)',
+  placeMidText:   'var(--color-place-mid-text)',
+  placeMidLine:   'var(--color-place-mid-line)',
+  placeLowBg:     'var(--color-place-low-bg)',
+  placeLowText:   'var(--color-place-low-text)',
 
   // Semantic
+  compareUp:    'var(--color-compare-up)',
+  compareDown:  'var(--color-compare-down)',
   success:      'var(--color-success)',
   successDark:  'var(--color-success-dark)',
   warning:      'var(--color-warning)',
@@ -57,8 +72,10 @@ export const c = {
 
   playstyleText:       'var(--color-playstyle-text)',
   playstyleLabel:      'var(--color-playstyle-label)',
-  playstyleIcon:       'var(--color-playstyle-icon)',
   playstyleTextShadow: 'var(--color-playstyle-text-shadow)',
-} as const;
 
-export type ColorKey = keyof typeof c;
+  textOnColor:       'var(--color-text-on-color)',
+  overlay:           'var(--color-overlay)',
+  surfaceTint:       'var(--color-surface-tint)',
+  surfaceTintRaised: 'var(--color-surface-tint-raised)',
+} as const;

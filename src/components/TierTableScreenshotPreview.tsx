@@ -46,8 +46,6 @@ const HEADER_ICON_BUTTON: React.CSSProperties = {
     fontFamily: 'inherit',
 };
 
-const HEADER_CONTROL_HEIGHT = 32;
-
 const TierTableScreenshotPreview: React.FC<TierTableScreenshotPreviewProps> = ({
     open,
     mode,
@@ -62,7 +60,6 @@ const TierTableScreenshotPreview: React.FC<TierTableScreenshotPreviewProps> = ({
     const [status, setStatus] = useState<PreviewStatus>('preparing');
     const [errorMessage, setErrorMessage] = useState<string | null>(null);
     const [savedPath, setSavedPath] = useState<string | null>(null);
-    const [screenshotTitle, setScreenshotTitle] = useState('');
 
     const capturePreview = useCallback(async (): Promise<Blob | null> => {
         const root = wrapperRef.current?.querySelector('[data-tier-capture-root]');
@@ -78,7 +75,6 @@ const TierTableScreenshotPreview: React.FC<TierTableScreenshotPreviewProps> = ({
             setStatus('preparing');
             setErrorMessage(null);
             setSavedPath(null);
-            setScreenshotTitle('');
             return;
         }
 
@@ -88,7 +84,6 @@ const TierTableScreenshotPreview: React.FC<TierTableScreenshotPreviewProps> = ({
             setStatus('preparing');
             setErrorMessage(null);
             setSavedPath(null);
-            setScreenshotTitle('');
 
             await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
             await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
@@ -119,7 +114,7 @@ const TierTableScreenshotPreview: React.FC<TierTableScreenshotPreviewProps> = ({
                 throw new Error('No screenshot data');
             }
 
-            const result = await promptSaveTierTableScreenshot(blob, mode, screenshotTitle);
+            const result = await promptSaveTierTableScreenshot(blob, mode, tableState.title);
             setSavedPath(result.path);
             setStatus('done');
         } catch (err) {
@@ -131,11 +126,19 @@ const TierTableScreenshotPreview: React.FC<TierTableScreenshotPreviewProps> = ({
             setStatus('error');
             setErrorMessage(t('tierTable.screenshotFailed', { defaultValue: 'Failed to save screenshot' }));
         }
-    }, [capturePreview, mode, screenshotTitle, status, t]);
+    }, [capturePreview, mode, tableState.title, status, t]);
+
+    const isBusy = status === 'preparing' || status === 'saving';
+
+    useEffect(() => {
+        if (!open || isBusy) return;
+        const onKeyDown = (event: KeyboardEvent) => { if (event.key === 'Escape') onClose(); };
+        window.addEventListener('keydown', onKeyDown);
+        return () => window.removeEventListener('keydown', onKeyDown);
+    }, [open, isBusy, onClose]);
 
     if (!open) return null;
 
-    const isBusy = status === 'preparing' || status === 'saving';
     const canSave = status === 'ready' || status === 'done' || status === 'error';
 
     const statusLabel =
@@ -148,7 +151,7 @@ const TierTableScreenshotPreview: React.FC<TierTableScreenshotPreviewProps> = ({
                 : status === 'done'
                   ? t('tierTable.screenshotSavedShort', { defaultValue: 'Saved!' })
                   : status === 'ready'
-                    ? t('tierTable.screenshotReady', { defaultValue: 'Enter an optional title, then click Save' })
+                    ? null
                     : errorMessage ?? t('tierTable.screenshotFailed', { defaultValue: 'Failed to save screenshot' });
 
     return (
@@ -164,7 +167,7 @@ const TierTableScreenshotPreview: React.FC<TierTableScreenshotPreviewProps> = ({
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
-                padding: 24,
+                padding: '16px 24px',
                 boxSizing: 'border-box',
             }}
             onClick={(e) => {
@@ -176,7 +179,7 @@ const TierTableScreenshotPreview: React.FC<TierTableScreenshotPreviewProps> = ({
             <div
                 style={{
                     width: 'min(960px, calc(100vw - 48px))',
-                    height: '92vh',
+                    height: '100%',
                     maxHeight: '92vh',
                     background: 'var(--color-bg-panel)',
                     borderRadius: 12,
@@ -202,56 +205,12 @@ const TierTableScreenshotPreview: React.FC<TierTableScreenshotPreviewProps> = ({
                         <div style={{ fontWeight: 700, fontSize: 14, color: 'var(--color-text-secondary)' }}>
                             {t('tierTable.screenshotPreview', { defaultValue: 'Screenshot preview' })}
                         </div>
-                        <div style={{ fontSize: 12, color: 'var(--color-text-muted)', marginTop: 2 }}>
-                            {statusLabel}
-                        </div>
+                        {statusLabel && (
+                            <div style={{ fontSize: 12, color: 'var(--color-text-muted)', marginTop: 2 }}>
+                                {statusLabel}
+                            </div>
+                        )}
                     </div>
-                    <label
-                        style={{
-                            display: 'flex',
-                            alignItems: 'center',
-                            gap: 8,
-                            flex: '0 1 280px',
-                            minWidth: 180,
-                            margin: 0,
-                        }}
-                    >
-                        <span
-                            style={{
-                                fontSize: 12,
-                                fontWeight: 600,
-                                color: 'var(--color-text-muted)',
-                                whiteSpace: 'nowrap',
-                                flexShrink: 0,
-                            }}
-                        >
-                            {t('tierTable.screenshotTitle', { defaultValue: 'Title' })}
-                        </span>
-                        <input
-                            type="text"
-                            value={screenshotTitle}
-                            onChange={(e) => setScreenshotTitle(e.target.value)}
-                            disabled={isBusy}
-                            maxLength={120}
-                            placeholder={t('tierTable.screenshotTitlePlaceholder', { defaultValue: 'Optional' })}
-                            aria-label={t('tierTable.screenshotTitle', { defaultValue: 'Title' })}
-                            style={{
-                                flex: 1,
-                                minWidth: 0,
-                                height: HEADER_CONTROL_HEIGHT,
-                                boxSizing: 'border-box',
-                                padding: '0 10px',
-                                borderRadius: 8,
-                                border: '1px solid var(--color-border-light)',
-                                background: 'var(--color-bg-input)',
-                                color: 'var(--color-text-secondary)',
-                                fontSize: 12,
-                                fontFamily: 'inherit',
-                                outline: 'none',
-                                margin: 0,
-                            }}
-                        />
-                    </label>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0 }}>
                         <button
                             type="button"
@@ -303,7 +262,6 @@ const TierTableScreenshotPreview: React.FC<TierTableScreenshotPreviewProps> = ({
                             mode={mode}
                             tableState={tableState}
                             itemMap={itemMap}
-                            title={screenshotTitle}
                         />
                     </div>
                 </div>

@@ -1,15 +1,16 @@
-import type { MatchEvent } from '../types';
-import type { WeaponCombatMap } from './weaponCombat';
+import type { MatchEvent, WeaponCombatMap } from '../types';
 
 export interface MatchHistory {
     kills?: number | null;
     damage?: number | null;
     assists?: number | null;
     knocks?: number | null;
-    /** Team kills incl. the player (0/missing on legacy captures). */
+    /** Team kills incl. the player (0 when it was not recorded). */
     squadKills?: number | null;
-    /** Combat-log death count; omit/null → legacy win/loss fallback in getMatchDeaths. */
-    deaths?: number | null;
+    /** Combat-log death count. */
+    deaths: number;
+    /** Throwable damage of all kinds; null when the build did not record it. */
+    grenadeDamage?: number | null;
     placement?: number | string | null;
     legend?: string | null;
     playerName?: string;
@@ -26,7 +27,7 @@ export interface MatchHistory {
     /** Weapons that knocked / eliminated the local player (summary-safe). */
     weaponThreats?: import('../types').WeaponThreatMap;
     weaponTimeline?: import('../types').WeaponTimelineEntry[];
-    /** Present on detail-loaded matches; used as fallback for weaponCombat. */
+    /** Present on detail-loaded matches. */
     events?: MatchEvent[];
     /** GEP signals missing/estimated at capture; shown in the incomplete-badge tooltip. */
     missingSignals?: string[];

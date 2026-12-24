@@ -22,6 +22,14 @@ export function weaponId(raw?: unknown): string | null {
     return id && (WEAPON_ALIASES.get(id) ?? id);
 }
 
+export const THROWABLE_IDS = ['frag-grenade', 'arc-star', 'thermite-grenade'];
+
+/** Throwables earn kills like guns but have no hold time, so they have no K/D and stay out of gun rankings. */
+export function isThrowable(raw?: unknown): boolean {
+    const id = weaponId(raw);
+    return id !== null && THROWABLE_IDS.includes(id);
+}
+
 export function mapId(raw?: unknown): string | null {
     const id = slug(raw);
     if (!id) return null;

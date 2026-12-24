@@ -1,11 +1,15 @@
 import { memo, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { FaSearch, FaSync, FaTimes } from 'react-icons/fa';
-import { formatFullRankName, getRankTierColor } from '../utils/helpers';
+import { getRankTierColor } from '../utils/helpers';
+import { rankLabel } from '../utils/displayNames';
 import { legendImage } from '../utils/imagePaths';
+import { formatNumber } from '../utils/formatNumber';
 import type { RecentSearchProfile } from '../utils/recentSearches';
+import { fs, space, radius, controlH } from '../theme';
 
 export type SearchBarProps = {
+    placeholder?: string;
     onSearch: (query: string) => void;
     isSearching: boolean;
     resetKey: number;
@@ -16,6 +20,7 @@ export type SearchBarProps = {
 };
 
 const SearchBar = memo(({
+    placeholder,
     onSearch,
     isSearching,
     resetKey,
@@ -65,12 +70,13 @@ const SearchBar = memo(({
                 style={{
                     display: 'flex',
                     alignItems: 'center',
-                    background: 'var(--color-bg-card)',
-                    borderRadius: '6px',
-                    border: '1px solid var(--color-border-light)',
-                    padding: '0 10px',
-                    height: '40px',
-                    boxShadow: 'inset 0 2px 4px rgba(0,0,0,0.2)',
+                    // Same height and surface as the segmented groups on the control rows.
+                    background: 'var(--color-bg-deep)',
+                    borderRadius: radius.sm,
+                    border: '1px solid var(--color-border)',
+                    padding: '0 12px',
+                    height: controlH.group,
+                    boxSizing: 'border-box',
                 }}
             >
                 <FaSearch color="var(--color-text-faint)" style={{ marginRight: '8px' }} />
@@ -92,20 +98,20 @@ const SearchBar = memo(({
                             });
                         }
                     }}
-                    placeholder={t('search.placeholder')}
+                    placeholder={placeholder ?? t('search.placeholder')}
                     disabled={isSearching}
                     autoComplete="off"
                     style={{
                         background: 'transparent',
                         border: 'none',
                         color: 'var(--color-text-secondary)',
-                        fontSize: '14px',
+                        fontSize: fs.body,
                         width: '100%',
                         outline: 'none',
                         fontWeight: '500',
                     }}
                 />
-                {isSearching && <FaSync className="spin-animation" color="var(--color-warning)" />}
+                {isSearching && <FaSync className="spin-animation" color="var(--color-accent)" />}
             </form>
 
             {showDropdown && (
@@ -118,7 +124,7 @@ const SearchBar = memo(({
                         zIndex: 40,
                         background: 'var(--color-bg-sub-header)',
                         border: '1px solid var(--color-border-light)',
-                        borderRadius: 10,
+                        borderRadius: radius.lg,
                         boxShadow: '0 12px 28px rgba(0,0,0,0.45)',
                         overflow: 'hidden',
                     }}
@@ -134,7 +140,7 @@ const SearchBar = memo(({
                     >
                         <span
                             style={{
-                                fontSize: 11,
+                                fontSize: fs.label,
                                 fontWeight: 700,
                                 color: 'var(--color-text-muted)',
                                 letterSpacing: '0.04em',
@@ -151,7 +157,7 @@ const SearchBar = memo(({
                                     background: 'transparent',
                                     border: 'none',
                                     color: 'var(--color-text-faint)',
-                                    fontSize: 11,
+                                    fontSize: fs.label,
                                     cursor: 'pointer',
                                     padding: 0,
                                 }}
@@ -162,15 +168,13 @@ const SearchBar = memo(({
                     </div>
 
                     {recent.length === 0 ? (
-                        <div style={{ padding: '16px 12px', fontSize: 12, color: 'var(--color-text-faint)', textAlign: 'center' }}>
+                        <div style={{ padding: '16px 12px', fontSize: fs.bodySm, color: 'var(--color-text-faint)', textAlign: 'center' }}>
                             {t('search.noRecent')}
                         </div>
                     ) : (
                         <div style={{ padding: 6 }}>
                             {recent.map((profile) => {
-                                const rankLabel = profile.rankName === 'Apex Predator'
-                                    ? t('favorites.predator')
-                                    : formatFullRankName(profile.rankName) || t('favorites.unranked');
+                                const displayRank = rankLabel(t, profile.rankName) || t('favorites.unranked');
                                 const totalLevel = (profile.prestige || 0) * 500 + (profile.level || 0);
                                 const hovered = hoveredUid === profile.uid;
                                 return (
@@ -181,9 +185,9 @@ const SearchBar = memo(({
                                         style={{
                                             display: 'flex',
                                             alignItems: 'center',
-                                            gap: 10,
+                                            gap: space[5],
                                             padding: '8px 8px',
-                                            borderRadius: 8,
+                                            borderRadius: radius.md,
                                             cursor: 'pointer',
                                             background: hovered ? 'var(--color-bg-card-hover)' : 'transparent',
                                             transition: 'background 0.15s',
@@ -216,7 +220,7 @@ const SearchBar = memo(({
                                         <div style={{ flex: 1, minWidth: 0 }}>
                                             <div
                                                 style={{
-                                                    fontSize: 13,
+                                                    fontSize: fs.body,
                                                     fontWeight: 700,
                                                     color: 'var(--color-text-primary)',
                                                     whiteSpace: 'nowrap',
@@ -228,18 +232,18 @@ const SearchBar = memo(({
                                             </div>
                                             <div
                                                 style={{
-                                                    fontSize: 11,
+                                                    fontSize: fs.label,
                                                     color: 'var(--color-text-muted)',
                                                     marginTop: 2,
                                                     display: 'flex',
-                                                    gap: 6,
+                                                    gap: space[3],
                                                     minWidth: 0,
                                                 }}
                                             >
                                                 <span style={{ color: getRankTierColor(profile.rankName), fontWeight: 700, whiteSpace: 'nowrap' }}>
-                                                    {rankLabel}
+                                                    {displayRank}
                                                 </span>
-                                                <span style={{ whiteSpace: 'nowrap' }}>{profile.rankScore.toLocaleString()} RP</span>
+                                                <span style={{ whiteSpace: 'nowrap' }}>{formatNumber(profile.rankScore)} RP</span>
                                                 <span style={{ whiteSpace: 'nowrap' }}>Lv.{totalLevel}</span>
                                             </div>
                                         </div>

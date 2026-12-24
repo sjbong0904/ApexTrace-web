@@ -1,0 +1,184 @@
+.md-tabs {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    background: var(--color-bg-sub-header);
+    font-size: var(--font-size-body);
+    color: var(--color-text-primary);
+    line-height: 1.35;
+}
+
+.md-tabs :is(button, [role="button"]):focus-visible {
+    outline: 2px solid var(--color-accent) !important;
+    outline-offset: -2px;
+}
+
+.md-pane {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+    container-type: size;
+}
+
+.md-overview {
+    box-sizing: border-box;
+    height: 100%;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: minmax(min-content, 3fr) minmax(min-content, 2fr) minmax(min-content, 4fr);
+    gap: var(--space-6);
+    padding: var(--space-6);
+}
+
+.md-card {
+    background: var(--color-bg-card);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    padding: var(--space-5) var(--space-6);
+    min-width: 0;
+}
+
+.md-label, .md-weapons th {
+    font-size: var(--font-size-caption);
+    color: var(--color-text-muted);
+    font-weight: 500;
+}
+
+.md-hero {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    overflow-wrap: anywhere;
+}
+
+.md-colored {
+    border: none;
+    color: var(--color-playstyle-text);
+    text-shadow: var(--color-playstyle-text-shadow);
+}
+
+.md-tabs .md-colored :is(.md-label, small) {
+    color: var(--color-playstyle-label);
+}
+
+@container (max-height: 330px) {
+    .md-overview { padding: var(--space-4); gap: var(--space-4); }
+    .md-card { padding-block: var(--space-3); }
+}
+
+.md-hero > div, .md-hero .md-label { position: relative; }
+.md-hero .ps-icon { right: var(--space-4); }
+.md-hero strong { display: block; font-size: var(--font-size-title); line-height: 1.2; }
+.md-weapon-name { display: inline-block; max-width: 100%; vertical-align: top; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.md-weapon-line { display: flex; flex-wrap: wrap; column-gap: var(--space-4); }
+
+.md-squad, .md-survival { grid-column: 1 / -1; }
+.md-overview:not(:has(.md-squad)) { grid-template-rows: 3fr 2fr; }
+.md-squad {
+    --member-columns: minmax(0, 1fr) minmax(8em, 26%) 12%;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+}
+.md-squad-heading, .md-member {
+    display: grid;
+    grid-template-columns: var(--member-columns);
+    align-items: center;
+    column-gap: var(--space-4);
+    padding-inline: var(--space-1);
+    text-align: center;
+}
+.md-squad-heading { font-size: var(--font-size-body-sm); }
+.md-squad-heading > :first-child { text-align: left; }
+.md-squad b { color: var(--color-text-primary); font-size: var(--font-size-body); }
+.md-kill-bar { grid-column: 1 / -1; height: 4px; background: var(--color-border); border-radius: var(--radius-xs); }
+.md-kill-bar i { display: block; height: 100%; border-radius: inherit; }
+
+.md-members {
+    display: grid;
+    gap: var(--space-3);
+    margin-block: auto;
+}
+
+.md-member {
+    row-gap: var(--space-2);
+    background: transparent;
+    border: none;
+    border-radius: var(--radius-sm);
+    padding: var(--space-1);
+    color: var(--color-text-secondary);
+    font: inherit;
+    font-size: var(--font-size-body-sm);
+    min-width: 0;
+}
+
+button.md-member { cursor: pointer; }
+button.md-member:hover { background: var(--color-bg-card-hover); }
+.md-member img, .md-items img { width: 34px; height: 34px; object-fit: contain; }
+.md-member img { border-radius: var(--radius-sm); object-fit: cover; outline: 2px solid; }
+.md-member-info { display: flex; align-items: center; gap: var(--space-4); text-align: left; }
+.md-member-info, .md-member-info > span { min-width: 0; }
+.md-member-info span span, .md-member-info small { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.md-member-info small { color: var(--color-text-muted); }
+@container (max-height: 330px) {
+    .md-member img { width: 28px; height: 28px; }
+    .md-members, .md-squad { gap: var(--space-2); }
+}
+
+/* Equal columns and a shared label row: a label that wraps to two lines keeps every value on one baseline. */
+.md-survival {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(min-content, 1fr));
+    grid-template-rows: auto auto;
+    align-content: center;
+    column-gap: var(--space-4);
+}
+
+.md-survival > div { display: grid; grid-row: span 2; grid-template-rows: subgrid; }
+.md-survival .md-label { align-self: end; text-wrap: balance; }
+.md-tabs b, .md-weapons td:nth-child(n+4) {
+    font-family: var(--font-num);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.md-survival b, .md-items b, .md-ultimate b {
+    display: block;
+    font-size: var(--font-size-title-lg);
+    line-height: 1.2;
+    color: var(--color-text-primary);
+}
+
+.md-tabs small, .md-items, .md-ultimate, .md-empty, .md-note {
+    font: 500 var(--font-size-body-sm)/1.35 var(--font-body);
+    color: var(--color-text-muted);
+}
+
+.md-empty { height: 100%; display: grid; place-content: center; text-align: center; margin: 0; }
+.md-note { margin: var(--space-6); }
+.md-section { padding: var(--space-6); }
+.md-section:not(:last-child) { border-bottom: 1px solid var(--color-border); }
+.md-section h3 { margin: 0 0 var(--space-4); font-size: var(--font-size-body); }
+.md-ultimate, .md-items > div { display: flex; align-items: center; gap: var(--space-5); }
+.md-ultimate { gap: var(--space-7); }
+.md-ultimate img { width: 48px; height: 48px; object-fit: contain; }
+.md-ultimate b { font-size: var(--font-size-display); }
+.md-items {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(132px, 1fr));
+    gap: var(--space-4) var(--space-5);
+    overflow-wrap: anywhere;
+}
+
+.md-weapons { width: 100%; border-collapse: collapse; text-align: right; }
+.md-weapons :is(th, td) { padding: 0 0 0 var(--space-4); }
+.md-weapons th { white-space: nowrap; height: 18px; }
+.md-weapons td { height: 28px; }
+.md-weapons td:first-child { text-align: center; padding: 0; min-width: 62px; }
+.md-weapons img { max-width: 60px; height: 14px; object-fit: contain; vertical-align: middle; }
+.md-weapons td:nth-child(2) { text-align: left; min-width: 104px; overflow-wrap: anywhere; }
+.md-weapons td:nth-child(3) { width: 100%; }
+.md-weapons td:nth-child(n+4) { min-width: 38px; }
+.md-weapons div, .md-weapons i { display: block; height: 8px; border-radius: var(--radius-xs); }
+.md-weapons div { background: var(--color-bg-well); min-width: 40px; }
