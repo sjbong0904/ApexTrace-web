@@ -4,7 +4,7 @@ https://apextrace.sinizlab.com 웹사이트입니다. ApexTrace 데스크톱 앱
 
 빌드한 React 사이트를 Cloudflare Worker(`apextrace-web`)가 서빙합니다. `/api/*` 요청은 서비스 바인딩을 통해 별도의 `apextrace-api` Worker로 전달되므로, 이 저장소에는 서버 비밀 값이 없습니다.
 
-화면은 앱의 무료 화면을 기준으로 하며, 앱의 컴포넌트를 복사해서 웹에 맞게 고칩니다. 리플레이와 세부 통계는 웹에서 잠겨 있고 앱에서 이용할 수 있다고 안내합니다([결정 0007](docs/decisions/0007-follow-app-design.md)).
+화면은 앱의 무료 화면을 기준으로 하며, 앱의 컴포넌트를 복사해서 웹에 맞게 고칩니다. 리플레이와 세부 통계는 웹에서 잠겨 있고 앱에서 이용할 수 있다고 안내합니다([결정 0008](docs/decisions/0008-follow-app-design.md)).
 
 ## 개발
 

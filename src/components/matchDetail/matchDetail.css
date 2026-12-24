@@ -129,7 +129,7 @@ button.md-member:hover { background: var(--color-bg-card-hover); }
 /* Equal columns and a shared label row: a label that wraps to two lines keeps every value on one baseline. */
 .md-survival {
     display: grid;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
+    grid-template-columns: repeat(5, minmax(min-content, 1fr));
     grid-template-rows: auto auto;
     align-content: center;
     column-gap: var(--space-4);

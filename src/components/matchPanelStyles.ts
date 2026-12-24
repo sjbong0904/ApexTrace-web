@@ -63,17 +63,17 @@ export const matchTimelineContentStyle: CSSProperties = {
 };
 
 export const matchPanelTabStyle = (active: boolean): CSSProperties => ({
-    flex: 1,
+    // Four tabs share a phone's width: size them by their text, since equal widths cut the longer labels.
+    flex: '1 1 auto',
     border: 'none',
     borderRight: '1px solid var(--color-border)',
     background: active ? 'var(--color-bg-main)' : 'transparent',
     color: active ? 'var(--color-text-primary)' : 'var(--color-text-muted)',
-    padding: '8px 6px',
+    padding: '8px 3px',
     height: '36px',
     fontSize: fs.label,
     fontWeight: 700,
     textTransform: 'uppercase',
-    letterSpacing: '0.4px',
     cursor: 'pointer',
     // 4 tabs at the minimum window width: keep each on one line ("Combat log 5" used to wrap).
     whiteSpace: 'nowrap',
