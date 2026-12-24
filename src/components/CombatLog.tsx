@@ -6,7 +6,9 @@ import { FaHandshake } from 'react-icons/fa';
 import { GiCrossedSwords } from 'react-icons/gi';
 
 import { useTranslation } from 'react-i18next';
-import { getWeaponDisplayName, getWeaponSilhouetteUrl, WHITE_SILHOUETTE_FILTER } from '../utils/weaponTheme';
+import { isThrowable } from '../utils/gameIds';
+import { weaponLabel } from '../utils/weaponLabel';
+import { getWeaponSilhouetteUrl, WHITE_SILHOUETTE_FILTER } from '../utils/weaponTheme';
 import { MATCH_PANEL_BODY_PADDING, MATCH_PANEL_HEADER, matchTimelineContentStyle, matchTimelineRowGap, matchTimelineRowStyle, matchTimelineTimeStyle } from './matchPanelStyles';
 
 /**
@@ -24,6 +26,13 @@ const killFeedGridStyle: React.CSSProperties = {
     columnGap: 6,
     alignItems: 'center',
 };
+
+const gunStyle: React.CSSProperties = {
+    display: 'block', height: 14, maxWidth: '100%', objectFit: 'contain',
+    filter: WHITE_SILHOUETTE_FILTER, opacity: 0.85, transform: 'scaleX(-1)',
+};
+/** Throwable icons are white already; their coloured details tell the three apart. */
+const throwableStyle: React.CSSProperties = { display: 'block', height: 18, maxWidth: '100%', objectFit: 'contain' };
 
 const formatEventTypeLabel = (type: string) =>
     type.length > 0 ? type.charAt(0).toUpperCase() + type.slice(1) : type;
@@ -58,20 +67,21 @@ const formatLogName = (
     return name ?? unknownLabel;
 };
 
-/** Small white silhouette of the weapon used in an event; hidden when unknown or the image is missing. */
+/** Small white silhouette of the gun, or the icon of the throwable, used in an event; hidden when unknown or the image is missing. */
 const EventWeapon = ({ weapon }: { weapon?: string | null }) => {
+    const { t } = useTranslation();
     const [failed, setFailed] = useState(false);
     if (!weapon || failed) return null;
     const src = getWeaponSilhouetteUrl(weapon);
     if (!src) return null;
-    const name = getWeaponDisplayName(weapon);
+    const name = weaponLabel(t, weapon);
     return (
         <img
             src={src}
             alt={name}
             title={name}
             onError={() => setFailed(true)}
-            style={{ display: 'block', height: 14, maxWidth: '100%', objectFit: 'contain', filter: WHITE_SILHOUETTE_FILTER, opacity: 0.85, transform: 'scaleX(-1)' }}
+            style={isThrowable(weapon) ? throwableStyle : gunStyle}
         />
     );
 };

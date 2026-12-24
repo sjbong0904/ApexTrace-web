@@ -1,7 +1,7 @@
 import type { CSSProperties } from 'react';
 import { AMMO_COLORS, SHORT_WEAPON_NAMES } from './gameData';
-import { weaponId } from './gameIds';
-import { weaponImage, weaponSilhouette } from './imagePaths';
+import { isThrowable, weaponId } from './gameIds';
+import { itemImage, weaponImage, weaponSilhouette } from './imagePaths';
 import { WEAPONS_DB, type WeaponInfo, type WeaponVariant } from './WeaponsData';
 
 export interface WeaponTagTheme {
@@ -115,13 +115,14 @@ export function getWeaponTagTheme(rawName: string, tier: WeaponTagTier = 'master
 }
 
 const WEAPONS_WITHOUT_IMAGES = new Set([
-    'melee', 'arc-star', 'frag-grenade', 'thermite', 'knockdown-shield', 'wrecking-ball',
+    'melee', 'thermite', 'knockdown-shield', 'wrecking-ball',
     'sheila', 'snipers-mark', 'mozambeam', 'mozamblam', 'mozambrrr',
 ]);
 
 export function getWeaponImageUrl(rawName: string): string {
     const id = weaponId(rawName);
     if (!id || WEAPONS_WITHOUT_IMAGES.has(id)) return '';
+    if (isThrowable(id)) return itemImage(id);
     return findWeaponByLoadoutId(id)?.image || weaponImage(`${id}.png`);
 }
 
@@ -131,8 +132,14 @@ const AKIMBO_SILHOUETTE_IDS = new Set(['mozambique-akimbo', 'p2020-akimbo', 'win
 export function getWeaponSilhouetteUrl(rawName: string): string {
     const id = weaponId(rawName);
     if (!id || WEAPONS_WITHOUT_IMAGES.has(id)) return '';
+    if (isThrowable(id)) return itemImage(id);
     const render = AKIMBO_SILHOUETTE_IDS.has(id) ? '' : findWeaponByLoadoutId(id)?.image;
     return weaponSilhouette(render || `${id}.png`);
+}
+
+/** Throwable icons are already white, and their coloured details tell them apart. */
+export function getWeaponIconFilter(rawName: string): string | undefined {
+    return isThrowable(rawName) ? undefined : WHITE_SILHOUETTE_FILTER;
 }
 
 /**
@@ -208,6 +215,20 @@ export const AMMO_CARD_SHADES: Record<string, readonly [string, string, string]>
     ]),
 );
 
+/** Median colour of the saturated details in each throwable's HUD icon. */
+export const THROWABLE_COLORS: Record<string, string> = {
+    'frag-grenade': '#fe5300',
+    'arc-star': '#02f5fb',
+    'thermite-grenade': '#db3232',
+};
+/** The icon keeps its white body, so the bright end stays dark enough to show it. */
+const THROWABLE_ICON_CONTRAST = 3;
+
+const THROWABLE_CARD_SHADES = new Map(Object.entries(THROWABLE_COLORS).map(([id, hex]) => [
+    id,
+    [CARD_DEEP_CONTRAST, CARD_TEXT_CONTRAST, THROWABLE_ICON_CONTRAST].map(target => darkenForWhiteText(hex, target)),
+]));
+
 /** Where the text-safe stop sits; card text is capped to this width. */
 export const WEAPON_CARD_TEXT_WIDTH = '58%';
 
@@ -217,6 +238,11 @@ export const WEAPON_CARD_TEXT_WIDTH = '58%';
  * the second (C.A.R. = Heavy → Light).
  */
 export function getWeaponCardBackground(rawName?: string | null): string {
+    const throwable = THROWABLE_CARD_SHADES.get(weaponId(rawName) ?? '');
+    if (throwable) {
+        const [deep, text, bright] = throwable;
+        return `linear-gradient(90deg, ${deep} 0%, ${text} ${WEAPON_CARD_TEXT_WIDTH}, ${bright} 100%)`;
+    }
     const weapon = rawName ? findWeaponByLoadoutId(rawName) : undefined;
     const variant = weapon?.variant ?? 'STANDARD';
     const ammo = weapon?.ammoType?.length ? weapon.ammoType : ['Light'];

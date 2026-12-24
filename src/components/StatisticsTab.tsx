@@ -9,7 +9,7 @@ import ChartContainer from './ChartContainer';
 import { FaHistory, FaInfoCircle, FaSync, FaChevronDown } from 'react-icons/fa';
 import { COLORS, LEGENDS_LIST } from '../utils/gameData';
 import { legendImage, mapThumbnail, TARGET_MAPS } from '../utils/imagePaths';
-import { legendName, mapName } from '../utils/gameIds';
+import { isThrowable, legendName, mapName } from '../utils/gameIds';
 import { useLocalImage } from '../utils/imageSource';
 import { useTranslation } from 'react-i18next';
 import { hasUsableMatchStats, type MatchHistory, type Season } from '../utils/match';
@@ -32,6 +32,7 @@ import {
 } from '../utils/statsAggregation';
 import { buildWeaponItems } from '../utils/tierTableData';
 import { getSessionCatalogId, setSessionCatalogId } from '../utils/statsCatalogSelection';
+import { weaponLabel } from '../utils/weaponLabel';
 import { getWeaponDisplayName, getWeaponAmmoSilhouetteStyle, getWeaponImageUrl, getWeaponSilhouetteUrl, getWeaponSilhouetteScale, getWeaponTagTheme, WHITE_SILHOUETTE_FILTER } from '../utils/weaponTheme';
 import {
     type TeammateMatchStat,
@@ -3143,7 +3144,7 @@ const WeaponsView = ({ data }: { data: MatchHistory[] }) => {
                     {threatWeapons.length > 0 ? (
                         <OverviewRankCardRow>
                             {threatWeapons.map((w, i) => (
-                                <OverviewRankCard key={w.id} rank={i} id={w.id} name={w.name} media="weapon" onClick={() => setSelectedWeaponId(w.id)}>
+                                <OverviewRankCard key={w.id} rank={i} id={w.id} name={weaponLabel(t, w.id)} media="weapon" onClick={isThrowable(w.id) ? undefined : () => setSelectedWeaponId(w.id)}>
                                     <MapOverviewTopCardStat label={t('statistics.weapons.threatKills')} value={w.kills} color="var(--color-danger)" />
                                     <MapOverviewTopCardStat label={t('statistics.weapons.threatKnockdowns')} value={w.knockdowns} color="var(--color-rank-first)" />
                                 </OverviewRankCard>

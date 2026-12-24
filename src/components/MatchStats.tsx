@@ -6,7 +6,8 @@ import { FaInfoCircle } from 'react-icons/fa';
 import { useTranslation } from 'react-i18next';
 import { c } from '../theme';
 import { getBestWeapon } from '../utils/weaponMatchStats';
-import { getWeaponDisplayName, getWeaponSilhouetteScale, getWeaponSilhouetteUrl, getWeaponCardBackground, WHITE_SILHOUETTE_FILTER, WEAPON_CARD_TEXT_WIDTH } from '../utils/weaponTheme';
+import { weaponLabel } from '../utils/weaponLabel';
+import { getWeaponSilhouetteScale, getWeaponSilhouetteUrl, getWeaponCardBackground, getWeaponIconFilter, WEAPON_CARD_TEXT_WIDTH } from '../utils/weaponTheme';
 import { COMPARISON_MIN_SAMPLE, type RecentComparison } from '../utils/matchComparison';
 import {
     getDamagePerKnock,
@@ -224,7 +225,7 @@ const BestWeaponCard = ({ match }: { match: Match }) => {
                         maxWidth: '55%',
                         maxHeight: '58%',
                         objectFit: 'contain',
-                        filter: WHITE_SILHOUETTE_FILTER,
+                        filter: getWeaponIconFilter(best.id),
                         opacity: 0.9,
                         pointerEvents: 'none',
                     }}
@@ -232,7 +233,7 @@ const BestWeaponCard = ({ match }: { match: Match }) => {
             )}
             <div style={overviewTextStyle}>
                 <div style={{ ...overviewValueStyle, color: c.playstyleText }}>
-                    {getWeaponDisplayName(best.id)}
+                    {weaponLabel(t, best.id)}
                 </div>
                 <div style={{ ...overviewSubStyle, color: c.playstyleLabel }}>
                     {t('matchStats.bestWeaponLine', { kills: best.kills, assists: best.assists || 0, defaultValue: '{{kills}} K · {{assists}} A' })}

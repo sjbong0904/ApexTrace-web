@@ -46,6 +46,10 @@ export function mapThumbnail(map: string): string {
     return `${LOCAL_IMAGE_ROOT}/map-thumbnails/${id && TARGET_MAPS.includes(id) ? id : 'kings-canyon'}.webp`;
 }
 
+export function itemImage(id: string): string {
+    return `${LOCAL_IMAGE_ROOT}/items/${slug(id)}.png`;
+}
+
 export function eventImage(name: string): string {
     const stem = fileStem(name);
     return `${LOCAL_IMAGE_ROOT}/events/${stem === 'death1' ? 'death' : slug(stem)}.png`;

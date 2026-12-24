@@ -9,7 +9,7 @@ import { useTranslation } from 'react-i18next';
 import { hasUsableMatchStats, type MatchHistory } from '../utils/match';
 import { formatFullRankName } from '../utils/helpers';
 import { legendImage, rankImage } from '../utils/imagePaths';
-import { legendName } from '../utils/gameIds';
+import { isThrowable, legendName } from '../utils/gameIds';
 import { getWeaponTagTheme, getWeaponDisplayName, type WeaponTagTier } from '../utils/weaponTheme';
 import ProfileTagIcon from './ProfileTagIcon';
 import ProfileRecordView from './ProfileRecordView';
@@ -254,7 +254,7 @@ const Sidebar: React.FC<SidebarProps> = ({
                 weaponStats[id].damage += d;
             });
             const combat = match.weaponCombat || {};
-            const combatKeys = Object.keys(combat);
+            const combatKeys = Object.keys(combat).filter(key => !isThrowable(key));
             if (combatKeys.length > 0) {
                 combatKeys.forEach(key => {
                     if (!weaponStats[key]) weaponStats[key] = { count: 0, kills: 0, damage: 0 };

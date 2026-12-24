@@ -1,7 +1,7 @@
 import type { MatchHistory } from './match';
 import { hasUsableMatchStats } from './match';
 import { toGameElapsedMs, getMatchDeaths } from './helpers';
-import { legendId, legendName, mapId, mapName, weaponId } from './gameIds';
+import { isThrowable, legendId, legendName, mapId, mapName, weaponId } from './gameIds';
 import { formatHoldDuration, formatUsageGames, resolveWeaponCombatForMatch, resolveWeaponThreatsForMatch, computePairedPartnerCombatWhileSelected } from './weaponMatchStats';
 import { getWeaponDisplayName } from './weaponTheme';
 import type { WeaponCombatEntry, WeaponCombatMap } from '../types';
@@ -184,13 +184,17 @@ export const weaponRatioFromTotals = (
     };
 };
 
-const resolveCombatMap = (m: MatchHistory): WeaponCombatMap =>
-    resolveWeaponCombatForMatch(m as MatchHistory & {
+/** Guns only: rankings, pairs and comparisons here are built on K/D, which throwables do not have. */
+const resolveCombatMap = (m: MatchHistory): WeaponCombatMap => {
+    const combat = resolveWeaponCombatForMatch(m as MatchHistory & {
         startTime?: number;
         endTime?: number;
         playerName?: string;
         weaponTimeline?: unknown;
     });
+    if (!Object.keys(combat).some(isThrowable)) return combat;
+    return Object.fromEntries(Object.entries(combat).filter(([id]) => !isThrowable(id)));
+};
 
 const findCombatEntry = (combat: WeaponCombatMap, rawWeapon: string) => {
     const id = weaponId(rawWeapon);
