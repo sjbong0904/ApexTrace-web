@@ -13,6 +13,7 @@ import HomePage from './HomePage';
 import MatchCard from './MatchCard';
 import { MatchListEmpty, MatchListSkeleton, MatchPager } from './MatchList';
 import { navigateTo, parseRoute, routeToHash } from './routes';
+import SiteFooter from './SiteFooter';
 import { SiteNavEnd, SiteNavMenu } from './SiteNav';
 import './playerShell.css';
 import { rangesFor, useRecentMatches, useSeasonMatches } from '../hooks/useSeasonMatches';
@@ -716,6 +717,7 @@ export default function SimpleWebApp() {
                                 </>
                             )}
                         </div>
+                        {showsProfile && <div style={{ marginTop: pagePadding }}><SiteFooter /></div>}
                         </div>
                         {showCollapseAll && (
                             <button type="button" className="collapse-all" onClick={() => setExpandedMatchIds([])}>
@@ -729,6 +731,7 @@ export default function SimpleWebApp() {
 
                 {showSideAds && <WebAdRail side="right" />}
             </div>
+            {mainTab === 'TIER_TABLE' && <SiteFooter isCompact />}
 
             {candidateModal}
         </div>
