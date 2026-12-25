@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { LuArrowRight, LuHistory, LuLoaderCircle, LuSearch } from 'react-icons/lu';
 import type { RecentSearchProfile } from '../utils/recentSearches';
 import { SiteNavEnd, SiteNavMenu } from './SiteNav';
+import SiteFooter from './SiteFooter';
 import './home.css';
 
 type HomePageProps = {
@@ -126,12 +127,7 @@ export default function HomePage({
                 ) : null}
             </main>
 
-            <footer className="home-foot">
-                <span>© 2026 SiNiz Lab</span>
-                <nav>
-                    <a href="https://sinizlab.com/privacy/">Privacy</a>
-                </nav>
-            </footer>
+            <SiteFooter />
         </section>
     );
 }
