@@ -239,7 +239,7 @@ export default function SimpleWebApp() {
             }
             if (profile?.isPending) void refreshProfile(candidate, uid);
         } catch {
-            setStatusMessage(t('search.failedLoad', { defaultValue: 'Failed to load player data.' }));
+            setStatusMessage(t('search.failedToLoad'));
         } finally {
             setIsProfileLoading(false);
             setOpeningName(null);
@@ -257,7 +257,7 @@ export default function SimpleWebApp() {
         try {
             const found = await searchCandidates(trimmed);
             if (found.length === 0) {
-                setStatusMessage(t('search.noResults', { defaultValue: 'No players found.' }));
+                setStatusMessage(t('search.notFoundExact'));
                 return;
             }
             if (found.length === 1) {
@@ -314,7 +314,7 @@ export default function SimpleWebApp() {
             try {
                 await loadPlayer({ uid: route.uid, name: route.uid }, false, tab);
             } catch {
-                setStatusMessage(t('search.failedLoad', { defaultValue: 'Failed to load player from URL.' }));
+                setStatusMessage(t('search.failedToLoad'));
             } finally {
                 setIsSearching(false);
             }
