@@ -238,6 +238,11 @@
   color: var(--color-text-muted);
 }
 
+/* Korean breaks inside words by default. */
+.home-note:lang(ko) {
+  word-break: keep-all;
+}
+
 .recent {
   width: min(640px, 100%);
   margin-top: 20px;

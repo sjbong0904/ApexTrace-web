@@ -29,7 +29,7 @@ export default function HomePage({
     onSelectRecent,
     onOpenTierList,
 }: HomePageProps) {
-    const { t } = useTranslation();
+    const { t, i18n } = useTranslation();
     const inputRef = useRef<HTMLInputElement>(null);
     const [query, setQuery] = useState('');
     const recentItems = recent.slice(0, 5);
@@ -104,7 +104,7 @@ export default function HomePage({
                     <p className="home-status" role="status">{statusMessage}</p>
                 ) : null}
 
-                <p className="home-note">
+                <p className="home-note" lang={i18n.language}>
                     {t('home.note', {
                         defaultValue: 'Match history, damage, landing routes and ranked RP for Apex Legends players. A player shows up here after their first match recorded with the ApexTrace app.',
                     })}
