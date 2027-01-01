@@ -473,6 +473,22 @@ button.tier-label:hover {
 
 .premium-blur-bullets li { display: flex; gap: var(--space-4); }
 
+.premium-blur-cta {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 40px;
+  border-radius: var(--radius-lg);
+  background: var(--brand-gradient);
+  color: var(--color-on-accent);
+  font-size: var(--font-size-body);
+  font-weight: 800;
+  text-decoration: none;
+}
+
+.premium-blur-cta:hover { color: var(--color-on-accent); filter: brightness(1.08); }
+
 .premium-blur-title {
   font-size: var(--font-size-title-lg);
   font-weight: bold;

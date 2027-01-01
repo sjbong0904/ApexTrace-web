@@ -2,7 +2,7 @@
 
 https://apextrace.sinizlab.com 웹사이트입니다. ApexTrace 데스크톱 앱이 기록한 Apex Legends 플레이어의 매치를 조회할 수 있습니다.
 
-빌드한 React 사이트를 Cloudflare Worker(`apextrace-web`)가 서빙합니다. `/api/*` 요청은 서비스 바인딩을 통해 별도의 `apextrace-api` Worker로 전달되므로, 이 저장소에는 서버 비밀 값이 없습니다.
+빌드한 React 사이트를 Cloudflare Worker(`apextrace-web`)가 서빙합니다. `/api/*` 요청은 서비스 바인딩을 통해 별도의 `apextrace-api` Worker로 전달됩니다. 이 Worker는 프리미엄 구독을 위한 Overwolf 로그인과 결제 연결(`/premium/*`)도 처리합니다([결정 0009](docs/decisions/0009-web-premium-checkout.md)).
 
 화면은 앱의 무료 화면을 기준으로 하며, 앱의 컴포넌트를 복사해서 웹에 맞게 고칩니다. 리플레이와 세부 통계는 웹에서 잠겨 있고 앱에서 이용할 수 있다고 안내합니다([결정 0008](docs/decisions/0008-follow-app-design.md)).
 
@@ -13,6 +13,7 @@ npm install
 npm run dev        # Vite 개발 서버 (/api는 운영 사이트로 전달, 환경 변수 API_TARGET으로 변경)
 npm run preview    # 빌드한 뒤 wrangler로 Worker를 로컬에서 실행
 npm run lint
+npm test           # Worker 테스트 (node --test)
 npm run build
 node scripts/build-fonts.mjs   # Pretendard 패키지를 갱신한 뒤 src/fonts.css를 다시 생성
 ```
@@ -28,7 +29,9 @@ node scripts/build-fonts.mjs   # Pretendard 패키지를 갱신한 뒤 src/fonts
 | `CLOUDFLARE_API_TOKEN` | 계정의 Workers Scripts 편집 권한이 있는 API 토큰 |
 | `CLOUDFLARE_ACCOUNT_ID` | Cloudflare 계정 ID |
 
-데이터는 모두 같은 출처의 `/api/v2`로 받습니다. 저장소와 브라우저 번들에 키가 없습니다.
+웹 프리미엄 결제는 Worker 시크릿 `OVERWOLF_CLIENT_ID`, `OVERWOLF_CLIENT_SECRET`, `SESSION_SECRET`과 `wrangler.jsonc`의 `WEB_CHECKOUT`이 모두 준비되어야 켜집니다. 켜는 방법은 [`docs/web-premium.md`](docs/web-premium.md)에 있습니다.
+
+매치와 플레이어 데이터는 모두 같은 출처의 `/api/v2`로 받습니다. 저장소와 브라우저 번들에 키가 없습니다.
 
 ## 기획과 릴리스
 
@@ -45,4 +48,6 @@ node scripts/build-fonts.mjs   # Pretendard 패키지를 갱신한 뒤 src/fonts
 | `src/fonts.css` | `scripts/build-fonts.mjs`가 생성한 글꼴 정의. 직접 고치지 않습니다. |
 | `public/` | robots.txt, sitemap.xml, 파비콘, 브랜드 마크 |
 | `worker/index.js` | Worker: 정적 자산 서빙과 `/api/*` 전달 |
+| `worker/premium.js` | Overwolf 로그인, 프리미엄 가격과 결제 연결 |
+| `test/` | Worker 테스트 |
 | `design-system/` | 리디자인용 디자인 미리보기 |

@@ -11,6 +11,7 @@ import SearchBar from '../components/SearchBar';
 import SeasonPicker from '../components/SeasonPicker';
 import HomePage from './HomePage';
 import MatchCard from './MatchCard';
+import PremiumPage from './PremiumPage';
 import { MatchListEmpty, MatchListSkeleton, MatchPager } from './MatchList';
 import { navigateTo, parseRoute, routeToHash } from './routes';
 import SiteFooter from './SiteFooter';
@@ -43,6 +44,8 @@ import {
     type RecentSearchProfile,
 } from '../utils/recentSearches';
 import WebAdRail, { WEB_ADS_MIN_VIEWPORT } from './WebAdRail';
+
+type MainTab = 'DASHBOARD' | 'STATISTICS' | 'TIER_TABLE' | 'PREMIUM';
 
 const WEB_NAV_TABS = ['DASHBOARD', 'STATISTICS'] as const;
 const MATCHES_PER_PAGE = 20;
@@ -127,7 +130,11 @@ export default function SimpleWebApp() {
         () => resolveCurrentSeasonId(FALLBACK_SEASONS) ?? FALLBACK_SEASONS[0].id,
     );
     const [wholeSeason, setWholeSeason] = useState<boolean>(readWholeSeason);
-    const [mainTab, setMainTab] = useState(() => (parseRoute(window.location.hash).view === 'tierTable' ? 'TIER_TABLE' : 'DASHBOARD'));
+    const [mainTab, setMainTab] = useState<MainTab>(() => {
+        const { view } = parseRoute(window.location.hash);
+        if (view === 'tierTable') return 'TIER_TABLE';
+        return view === 'premium' ? 'PREMIUM' : 'DASHBOARD';
+    });
     const loadedUidRef = useRef<string | null>(null);
     const mainTabRef = useRef(mainTab);
     const [activeTab, setActiveTab] = useState<HistoryTab>('BR');
@@ -276,6 +283,11 @@ export default function SimpleWebApp() {
         mainTabRef.current = mainTab;
     }, [mainTab]);
 
+    /** The lock card that leads here sits far down the statistics, in the same scroll area. */
+    useEffect(() => {
+        if (mainTab === 'PREMIUM') mainScrollRef.current?.scrollTo({ top: 0 });
+    }, [mainTab]);
+
     const resetHomeState = () => {
         setUser(emptyUser(t('search.defaultName')));
         setSeasonIds(null);
@@ -292,17 +304,31 @@ export default function SimpleWebApp() {
         navigateTo({ view: 'home' }, 'push');
     };
 
+    const openTierTable = () => {
+        setMainTab('TIER_TABLE');
+        navigateTo({ view: 'tierTable' }, 'push');
+    };
+
+    const openPremium = () => {
+        setMainTab('PREMIUM');
+        navigateTo({ view: 'premium' }, 'push');
+    };
+
     useEffect(() => {
         const applyRoute = async () => {
             const route = parseRoute(window.location.hash);
             if (route.view === 'home') {
-                if (loadedUidRef.current !== null || mainTabRef.current === 'TIER_TABLE') {
+                if (loadedUidRef.current !== null || mainTabRef.current !== 'DASHBOARD') {
                     resetHomeState();
                 }
                 return;
             }
             if (route.view === 'tierTable') {
                 setMainTab('TIER_TABLE');
+                return;
+            }
+            if (route.view === 'premium') {
+                setMainTab('PREMIUM');
                 return;
             }
             const tab = route.view === 'statistics' ? 'STATISTICS' : 'DASHBOARD';
@@ -462,10 +488,8 @@ export default function SimpleWebApp() {
                             legend: profile.legend,
                         });
                     }}
-                    onOpenTierList={() => {
-                        setMainTab('TIER_TABLE');
-                        navigateTo({ view: 'tierTable' }, 'push');
-                    }}
+                    onOpenTierList={openTierTable}
+                    onOpenPremium={openPremium}
                 />
                 {candidateModal}
             </>
@@ -491,7 +515,12 @@ export default function SimpleWebApp() {
                     <button type="button" className="shell-logo" onClick={goHome} aria-label="ApexTrace home">
                         <img src="/brand/apextrace-wordmark.svg" alt="" width={168} height={29} />
                     </button>
-                    <SiteNavMenu active={mainTab === 'TIER_TABLE' ? 'tierTable' : 'search'} onSelectSearch={goHome} onSelectTierTable={() => { setMainTab('TIER_TABLE'); navigateTo({ view: 'tierTable' }, 'push'); }} />
+                    <SiteNavMenu
+                        active={mainTab === 'TIER_TABLE' ? 'tierTable' : mainTab === 'PREMIUM' ? 'premium' : 'search'}
+                        onSelectSearch={goHome}
+                        onSelectTierTable={openTierTable}
+                        onSelectPremium={openPremium}
+                    />
                     <div className="shell-search">
                         <SearchBar
                             onSearch={(q) => void handleSearch(q)}
@@ -529,7 +558,7 @@ export default function SimpleWebApp() {
                     </div>
                 </div>
             </div>
-            {mainTab !== 'TIER_TABLE' && (
+            {showsProfile && (
             <div className="shell-tabs" role="tablist">
                 <div className="shell-tabs-inner">
                     {WEB_NAV_TABS.map((id) => {
@@ -675,6 +704,8 @@ export default function SimpleWebApp() {
                                 <div style={{ width: '100%', height: '100%', minHeight: 0, overflow: 'hidden' }}>
                                     <TierTableTab />
                                 </div>
+                            ) : mainTab === 'PREMIUM' ? (
+                                <PremiumPage />
                             ) : isListLoading ? (
                                 <MatchListSkeleton />
                             ) : (
@@ -717,7 +748,7 @@ export default function SimpleWebApp() {
                                 </>
                             )}
                         </div>
-                        {showsProfile && <div style={{ marginTop: pagePadding }}><SiteFooter /></div>}
+                        {mainTab !== 'TIER_TABLE' && <div style={{ marginTop: pagePadding }}><SiteFooter /></div>}
                         </div>
                         {showCollapseAll && (
                             <button type="button" className="collapse-all" onClick={() => setExpandedMatchIds([])}>

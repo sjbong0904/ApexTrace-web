@@ -1,11 +1,16 @@
 export type WebRoute =
     | { view: 'home' }
     | { view: 'tierTable' }
+    | { view: 'premium' }
     | { view: 'history' | 'statistics'; uid: string };
 
 export const parseRoute = (hash: string): WebRoute => {
     if (hash === '#/tier-table') {
         return { view: 'tierTable' };
+    }
+    // The Worker adds ?login=... after a sign-in.
+    if (/^#\/premium(\?|$)/.test(hash)) {
+        return { view: 'premium' };
     }
     const match = hash.match(/^#\/(history|statistics|player)\/([^/?]+)/);
     if (match) {
@@ -21,6 +26,7 @@ export const parseRoute = (hash: string): WebRoute => {
 export const routeToHash = (route: WebRoute): string => {
     if (route.view === 'home') return '';
     if (route.view === 'tierTable') return '#/tier-table';
+    if (route.view === 'premium') return '#/premium';
     if (route.view === 'history') return `#/history/${encodeURIComponent(route.uid)}`;
     return `#/statistics/${encodeURIComponent(route.uid)}`;
 };

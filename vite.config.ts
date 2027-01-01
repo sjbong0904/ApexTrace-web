@@ -3,9 +3,11 @@ import react from '@vitejs/plugin-react';
 
 export default defineConfig({
   plugins: [react()],
-  // `npm run dev` has no Worker, so send /api to the live site (read-only lookups), or to API_TARGET.
+  // `npm run dev` has no Worker, so send its paths to the live site (read-only lookups), or to API_TARGET.
   server: {
-    proxy: { '/api': { target: process.env.API_TARGET ?? 'https://apextrace.sinizlab.com', changeOrigin: true } },
+    proxy: Object.fromEntries(['/api', '/premium/'].map((path) => [
+      path, { target: process.env.API_TARGET ?? 'https://apextrace.sinizlab.com', changeOrigin: true },
+    ])),
   },
   build: {
     outDir: 'dist',

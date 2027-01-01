@@ -13,6 +13,7 @@ type HomePageProps = {
     recent: RecentSearchProfile[];
     onSelectRecent: (profile: RecentSearchProfile) => void;
     onOpenTierList: () => void;
+    onOpenPremium: () => void;
 };
 
 const isTypingTarget = (target: EventTarget | null): boolean => {
@@ -28,6 +29,7 @@ export default function HomePage({
     recent,
     onSelectRecent,
     onOpenTierList,
+    onOpenPremium,
 }: HomePageProps) {
     const { t, i18n } = useTranslation();
     const inputRef = useRef<HTMLInputElement>(null);
@@ -56,7 +58,7 @@ export default function HomePage({
     return (
         <section className="home">
             <header className="home-top">
-                <SiteNavMenu active="search" onSelectSearch={() => inputRef.current?.focus()} onSelectTierTable={onOpenTierList} />
+                <SiteNavMenu active="search" onSelectSearch={() => inputRef.current?.focus()} onSelectTierTable={onOpenTierList} onSelectPremium={onOpenPremium} />
                 <SiteNavEnd />
             </header>
 
