@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { LuCheck, LuCrown, LuLogIn } from 'react-icons/lu';
+import { LuCheck, LuCrown, LuLogIn, LuMonitor } from 'react-icons/lu';
 import {
     annualSavingPercent,
     checkoutUrl,
@@ -90,6 +90,14 @@ function SubscribeCard() {
                     )}
                 </div>
             )}
+
+            <div className="premium-app-only">
+                <LuMonitor size={18} aria-hidden />
+                <div>
+                    <strong>{t('webPremium.appOnly', { defaultValue: 'Premium works only in the ApexTrace app on your PC' })}</strong>
+                    <p>{t('webPremium.appOnlyHint', { defaultValue: 'Subscribing doesn’t unlock the locked features on this website.' })}</p>
+                </div>
+            </div>
 
             {loginMessage && <p className="premium-error" role="alert">{loginMessage}</p>}
 

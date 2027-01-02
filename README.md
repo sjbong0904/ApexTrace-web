@@ -29,7 +29,7 @@ node scripts/build-fonts.mjs   # Pretendard 패키지를 갱신한 뒤 src/fonts
 | `CLOUDFLARE_API_TOKEN` | 계정의 Workers Scripts 편집 권한이 있는 API 토큰 |
 | `CLOUDFLARE_ACCOUNT_ID` | Cloudflare 계정 ID |
 
-웹 프리미엄 결제는 Worker 시크릿 `OVERWOLF_CLIENT_ID`, `OVERWOLF_CLIENT_SECRET`, `SESSION_SECRET`과 `wrangler.jsonc`의 `WEB_CHECKOUT`이 모두 준비되어야 켜집니다. 켜는 방법은 [`docs/web-premium.md`](docs/web-premium.md)에 있습니다.
+웹 결제(앱에서 쓰는 프리미엄을 웹에서 판매)는 Worker 시크릿 `OVERWOLF_CLIENT_ID`, `OVERWOLF_CLIENT_SECRET`, `SESSION_SECRET`과 `wrangler.jsonc`의 `WEB_CHECKOUT`이 모두 준비되어야 켜집니다. 켜는 방법은 [`docs/web-premium.md`](docs/web-premium.md)에 있습니다.
 
 매치와 플레이어 데이터는 모두 같은 출처의 `/api/v2`로 받습니다. 저장소와 브라우저 번들에 키가 없습니다.
 

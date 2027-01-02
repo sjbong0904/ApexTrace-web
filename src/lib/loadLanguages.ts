@@ -30,6 +30,8 @@ const WEB_ONLY_STRINGS: Bundles = {
         },
         webPremium: {
             appFeatures: 'ApexTrace 앱 기능',
+            appOnly: '프리미엄은 PC의 ApexTrace 앱에서만 사용할 수 있습니다',
+            appOnlyHint: '구독해도 이 웹사이트의 잠긴 기능은 열리지 않습니다.',
             signIn: 'Overwolf로 로그인',
             signInHint: 'ApexTrace 앱에서 사용하는 Overwolf 계정으로 로그인하세요. 프리미엄은 로그인한 계정에 적용됩니다.',
             account: 'Overwolf 계정',
@@ -71,6 +73,8 @@ const WEB_ONLY_STRINGS: Bundles = {
         },
         webPremium: {
             appFeatures: 'ApexTraceアプリの機能',
+            appOnly: 'プレミアムはPCのApexTraceアプリでのみ利用できます',
+            appOnlyHint: '登録しても、このWebサイトのロックされた機能は利用できません。',
             signIn: 'Overwolfでログイン',
             signInHint: 'ApexTraceアプリで使用しているOverwolfアカウントでログインしてください。プレミアムはログインしたアカウントに適用されます。',
             account: 'Overwolfアカウント',
@@ -112,6 +116,8 @@ const WEB_ONLY_STRINGS: Bundles = {
         },
         webPremium: {
             appFeatures: 'ApexTrace 应用功能',
+            appOnly: 'Premium 仅可在电脑上的 ApexTrace 应用中使用',
+            appOnlyHint: '订阅后，本网站上锁定的功能不会解锁。',
             signIn: '使用 Overwolf 登录',
             signInHint: '请使用您在 ApexTrace 应用中使用的 Overwolf 账号登录。Premium 将应用于您登录的账号。',
             account: 'Overwolf 账号',
@@ -153,6 +159,8 @@ const WEB_ONLY_STRINGS: Bundles = {
         },
         webPremium: {
             appFeatures: 'ApexTrace 應用程式功能',
+            appOnly: 'Premium 僅可在電腦上的 ApexTrace 應用程式中使用',
+            appOnlyHint: '訂閱後，本網站上鎖定的功能不會解鎖。',
             signIn: '使用 Overwolf 登入',
             signInHint: '請使用您在 ApexTrace 應用程式中使用的 Overwolf 帳號登入。Premium 將套用至您登入的帳號。',
             account: 'Overwolf 帳號',
