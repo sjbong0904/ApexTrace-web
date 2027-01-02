@@ -21,6 +21,7 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run lint
+      - run: npm test
       - run: npm run build
       - name: Deploy to apextrace.sinizlab.com
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'

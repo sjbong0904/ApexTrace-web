@@ -60,6 +60,7 @@ const PremiumBlurGate = ({ headline, bullets, teaser, children }: PremiumBlurGat
                     </ul>
 
                     <AppOnlyNotice text={t('webLock.stats', { defaultValue: 'Available with Premium in the ApexTrace app' })} />
+                    <a className="premium-blur-cta" href="#/premium">{t('premium.purchase.see', { defaultValue: 'See Premium' })}</a>
                 </div>
             </div>
             <div aria-hidden inert className="premium-blur-content">

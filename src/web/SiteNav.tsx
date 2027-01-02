@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { LuDownload, LuSearch, LuTable } from 'react-icons/lu';
+import { LuCrown, LuDownload, LuSearch, LuTable } from 'react-icons/lu';
 import AppSelect from '../components/AppSelect';
 import { OVERWOLF_STORE_URL } from '../constants/app';
 import { APP_LANGUAGES } from '../constants/languages';
@@ -10,10 +10,12 @@ export function SiteNavMenu({
     active,
     onSelectSearch,
     onSelectTierTable,
+    onSelectPremium,
 }: {
-    active: 'search' | 'tierTable';
+    active: 'search' | 'tierTable' | 'premium';
     onSelectSearch: () => void;
     onSelectTierTable: () => void;
+    onSelectPremium: () => void;
 }) {
     const { t } = useTranslation();
 
@@ -36,6 +38,15 @@ export function SiteNavMenu({
             >
                 <LuTable size={16} aria-hidden />
                 {t('nav.tierTable')}
+            </button>
+            <button
+                type="button"
+                className={active === 'premium' ? 'site-nav-link is-active' : 'site-nav-link'}
+                aria-current={active === 'premium' ? 'page' : undefined}
+                onClick={onSelectPremium}
+            >
+                <LuCrown size={16} aria-hidden />
+                {t('premium.nav', { defaultValue: 'Premium' })}
             </button>
         </nav>
     );

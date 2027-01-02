@@ -8,16 +8,19 @@
   "routes": [
     { "pattern": "apextrace.sinizlab.com", "custom_domain": true }
   ],
-  // Built site (npm run build). Unknown paths fall back to index.html; /api/* always runs the Worker.
+  // Built site (npm run build). Unknown paths fall back to index.html; /api/* and /premium always run the Worker.
   "assets": {
     "directory": "./dist",
     "binding": "ASSETS",
     "not_found_handling": "single-page-application",
-    "run_worker_first": ["/api/*"]
+    "run_worker_first": ["/api/*", "/premium", "/premium/*"]
   },
-  // The API lives in a separate (private) Worker. No secrets are needed here.
+  // The API lives in a separate (private) Worker.
   "services": [
     { "binding": "API", "service": "apextrace-api" }
   ],
+  // "on" sells Premium on the website. It also needs the secrets OVERWOLF_CLIENT_ID, OVERWOLF_CLIENT_SECRET and SESSION_SECRET.
+  // Check the Overwolf id first: docs/web-premium.md
+  "vars": { "WEB_CHECKOUT": "off" },
   "observability": { "enabled": true }
 }
